@@ -5326,7 +5326,6 @@ static void pm_key(uint32_t k)
         pm_want = 3;
 }
 
-#if !WX_PAGER
 /* ---- Flappy: like the real one. Any key flaps; fly through the gaps. Sky, green pipes with lips, ground.
    Positions in 1/16 pixel; one frame every 9 main-loop passes. */
 #define FL_TOP 30
@@ -5445,8 +5444,6 @@ static void fl_key(uint32_t k)
         fl_v = -95;                                /* flap */
     }
 }
-
-#endif
 
 #if !WX_PAGER
 /* ---- Tetris: 10 x 20 well of 13-pixel cells. P1/P2 or 4/6 move, Up/2/OK turn, Down/8 drop. ------------ */
@@ -5940,14 +5937,14 @@ static void tts_out(int32_t s)
 static void vc_check(void);
 static void vc_report(void);
 static void vc_say(const char *s, uint32_t n);
-static void spk_begin(uint32_t arr, uint32_t mid)
+static void spk_setup(uint32_t arr, uint32_t mid, uint32_t prescale)
 {
     R32(0x40021018u) |= 1u << 11;                                 /* timer 1 clock */
     R32(0x4002100Cu) |= 1u << 11;                                 /* and a clean reset of it */
     R32(0x4002100Cu) &= ~(1u << 11);
     R32(GPIOA + 0x24) = (R32(GPIOA + 0x24) & ~(0xFu << 12)) | (2u << 12);
     R32(GPIOA + 0x00) = (R32(GPIOA + 0x00) & ~(3u << 22)) | (2u << 22);
-    R32(TIM1_BASE + 0x28) = 0;
+    R32(TIM1_BASE + 0x28) = prescale;
     R32(TIM1_BASE + 0x2C) = arr;
     R32(TIM1_BASE + 0x30) = 5;
     R32(TIM1_BASE + 0x1C) = 0x6800;                               /* channel 4: pulse width mode, buffered */
@@ -5958,6 +5955,11 @@ static void spk_begin(uint32_t arr, uint32_t mid)
     R32(TIM1_BASE + 0x10) = 0;
     R32(TIM1_BASE + 0x00) = 0x81;
     R32(GPIOC + BSRR) = SPK;
+}
+
+static void spk_begin(uint32_t arr, uint32_t mid)
+{
+    spk_setup(arr, mid, 0);
     delay_ms(30);
 }
 
@@ -8556,9 +8558,9 @@ static const uint8_t order0[] = {
 #if WX_PAGER
     25, /* Pager takes Tetris's place in this build. */
 #endif
-    16,
+    16, 10,
 #if !WX_PAGER
-    10, 14,
+    14,
 #endif
     12, 9, 11, 15, 22, 23, 24
 };
@@ -8703,9 +8705,7 @@ static void apps_launch(uint32_t i)
         menu_draw();
         break;
     case 9: rg_open(); break;
-#if !WX_PAGER
     case 10: fl_open(); break;
-#endif
     case 11: wp_open(); break;
     case 12: sn_open(); break;
     case 13: t_open(); break;
@@ -10166,9 +10166,7 @@ static void on_key(uint32_t k)
         else if (in_menu == SCR_WPT) wp_key(k);
         else if (in_menu == SCR_SNAKE) sn_key(k);
         else if (in_menu == SCR_PAC) pm_key(k);
-#if !WX_PAGER
         else if (in_menu == SCR_FLAP) fl_key(k);
-#endif
 #if !WX_PAGER
         else if (in_menu == SCR_TET) tr_key(k);
 #endif
@@ -11005,10 +11003,8 @@ void main_c(void)
             sn_tick();
         if (in_menu == SCR_PAC)
             pm_tick();
-#if !WX_PAGER
         if (in_menu == SCR_FLAP)
             fl_tick();
-#endif
 #if !WX_PAGER
         if (in_menu == SCR_TET)
             tr_tick();

@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "../src/pocsag_rx.h"
+#include "../src/pocsag_history.h"
 static uint32_t encode(uint32_t data)
 {
     uint32_t v=data<<10, r=v;
@@ -63,6 +64,12 @@ int main(void)
      * framing beyond a batch: feed the already-framed codeword handler. */
     for(unsigned i=0;i<100;i++)poc_word(&bounded,encode(0x100000u|0x55555u));
     poc_finish(&bounded);assert(bounded.len==80u&&bounded.text[80]==0);
+    PocHistory history={0};
+    assert(!poc_history_at(&history,0));
+    for(uint32_t i=0;i<7u;i++)poc_history_add(&history,i,"TEST");
+    assert(history.count==6&&poc_history_at(&history,0)->ric==6);
+    assert(poc_history_at(&history,5)->ric==1&&!poc_history_at(&history,6));
+    assert(!strcmp(poc_history_at(&history,5)->text,"TEST"));
     printf("POCSAG: alpha/numeric, inverted polarity, bad-word rejection and batch sync pass; state %zu bytes\n",sizeof(PocRx));
     return 0;
 }

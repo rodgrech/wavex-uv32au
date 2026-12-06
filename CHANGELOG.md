@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris and Flappy to fit flash.
+- Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris to fit flash.
 - Pager setup provides a single frequency, 512/1200/2400 baud, alphanumeric/numeric/tone-only decoding, bit order, polarity and eight editable RIC aliases. The app alerts on incoming pages and keeps six in session memory.
 - Pager mode uses the receiver exclusively until you exit. Settings, alias edits and history are session data.
+- Compact pager rendering and history bookkeeping let the 8.5a pager build fit without dropping Flappy.
 
 ## 8.5a
 - **Clearer sound: Settings → Sound.** **Clear** (the default) sets the radio chip's audio the way Baofeng's own firmware sets this chip: crisper receive, cleaner transmit audio, and the five **Mic** levels follow the factory's steps (level 3 is the factory level). **Classic** is the sound of 8.5. For radios whose chip reads 4829 (TOOLS → Registers, line 00); radios with the 4819 chip keep Classic for now.

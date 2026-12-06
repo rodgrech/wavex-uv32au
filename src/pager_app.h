@@ -28,7 +28,7 @@ static const char pager_chars[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
 
 static void pager_received(PocRx *rx)
 {
-    poc_history_add(&pager.history, rx->capcode, pager.hz, rx->text, rx->len);
+    poc_history_add(&pager.history, rx->capcode, rx->text);
     rx->ready = 0;
     pager.dirty = 1;
     if (!pager.alert_left) pager.alert_left = 76u;
@@ -46,22 +46,8 @@ static void pager_alert_stop(void)
 static void pager_alert_poll(void)
 {
     if (!pager.alert_left) return;
-    if (pager.alert_left == 76u) {
-        /* A short local PWM tone. Leave the RF chip and FIFO alone. */
-        R32(0x40021018u)|=1u<<11;
-        R32(TIM1_BASE+0x00)=0;
-        R32(GPIOA+0x24)=(R32(GPIOA+0x24)&~(15u<<12))|(2u<<12);
-        R32(GPIOA+MODER)=(R32(GPIOA+MODER)&~(3u<<22))|(2u<<22);
-        R32(TIM1_BASE+0x28)=47;
-        R32(TIM1_BASE+0x2C)=1515;
-        R32(TIM1_BASE+0x1C)=0x6800;
-        R32(TIM1_BASE+0x20)=1u<<12;
-        R32(TIM1_BASE+0x40)=758;
-        R32(TIM1_BASE+0x44)=1u<<15;
-        R32(TIM1_BASE+0x14)=1;
-        R32(TIM1_BASE+0x00)=0x81;
-        R32(GPIOC+BSRR)=SPK;
-    }
+    if (pager.alert_left == 76u)
+        spk_setup(1515, 758, 47);
     if (--pager.alert_left == 0u) pager_alert_stop();
 }
 
@@ -95,73 +81,83 @@ static void pager_tune(void)
     pager_arm();
 }
 
+/* Shared text path keeps the pager UI small enough for the 120 KiB image. */
+static void __attribute__((noinline)) pager_line(uint32_t y, const char *value)
+{
+    text(&F_S8, 12, y, value, C_TEXT, C_BG);
+}
+
+static void __attribute__((noinline)) pager_number(uint32_t y, uint32_t value, uint32_t digits)
+{
+    ln[digits] = 0;
+    ln_num(0, value, digits, '0');
+    pager_line(y, ln);
+}
+
 static void pager_draw(void)
 {
-    char number[12];
-    uint32_t r;
-    tool_bar(pager.page == PAGE_VIEW ? "POCSAG RX" :
-             pager.page == PAGE_SETUP || pager.page == PAGE_FREQ ? "PAGER SETUP" : "PAGER ALIASES");
-    if (pager.page == PAGE_VIEW) {
-        freq_line(freq,38,C_ACCENT);
-        const PocPage *page = poc_history_at(&pager.history,pager.history.view);
+    unsigned screen = pager.page;
+    tool_bar(screen == PAGE_VIEW ? "POCSAG RX" : "PAGER SETUP");
+    if (screen == PAGE_VIEW) {
+        freq_line(freq, 38, C_ACCENT);
+        const PocPage *page = poc_history_at(&pager.history, pager.history.view);
         if (page) {
-            ln_clear(10);
-            ln_str(0,"RIC ");
-            ln_num(4,page->ric,7,'0');
-            text(&F_MED,12,72,ln,C_TEXT,C_BG);
-            for (uint32_t i=0;i<8u;i++)
+            pager_line(72, "RIC");
+            pager_number(91, page->ric, 7);
+            for (uint32_t i = 0; i < 8u; i++)
                 if (pager.aliases[i].name[0] && pager.aliases[i].ric == page->ric) {
-                    text(&F_MED,12,101,pager.aliases[i].name,C_ACCENT,C_BG);
+                    pager_line(111, pager.aliases[i].name);
                     break;
                 }
-            for (uint32_t offset=0;offset<page->len;offset+=24u) {
-                uint32_t n=0;
-                ln_clear(0);
-                while(n<24u && offset+n<page->len){ln[n]=page->text[offset+n];n++;}
-                text(&F_S8,12,133+20u*udiv(offset,24,&r),ln,C_TEXT,C_BG);
+            uint32_t y = 135;
+            const char *message = page->text;
+            while (*message) {
+                uint32_t n = 0;
+                while (n < 24u && *message) ln[n++] = *message++;
+                ln[n] = 0;
+                pager_line(y, ln);
+                y += 20u;
             }
-        } else text(&F_MED,12,88,"Waiting for pages",C_DIM,C_BG);
-        text(&F_S8,12,265,"P1 Older   P2 Newer",C_DIM,C_BG);
-        text(&F_S8,12,288,"OK Setup   Back Exit",C_TEXT,C_BG);
-        return;
-    }
-    if (pager.page == PAGE_SETUP) {
-        static const char *const names[]={"Frequency", "Baud", "Format", "Polarity", "Bit order", "Aliases"};
-        for(uint32_t i=0;i<6u;i++){
-            uint32_t y=40+38u*i,bg=i==pager.row?C_SELR:C_BG;
-            lcd_rect(8,y,224,34,bg);
-            text(&F_S8,14,y+7u,names[i],C_TEXT,bg);
-            const char *val=i==1u?pager_rates[pager.rate]:i==2u?pager_formats[pager.format]:
-                            i==3u?(pager.polarity?"Inverted":"Normal"):i==4u?(pager.reverse?"LSB first":"MSB first"):"Open";
-            if(!i){ln_clear(9);ln_num(0,pager.hz,9,'0');val=ln;}
-            text(&F_S8,111,y+7u,val,C_TEXT,bg);
+        } else
+            pager_line(85, "Waiting for page");
+        pager_line(265, "P1/P2 History");
+        pager_line(289, "OK Setup   Back");
+    } else if (screen == PAGE_SETUP) {
+        static const char *const labels[] = {"Frequency", "Baud", "Format", "Polarity", "Bit order", "Aliases"};
+        const char *value = "";
+        pager_line(46, labels[pager.row]);
+        switch (pager.row) {
+        case 0: pager_number(72, pager.hz, 9); break;
+        case 1: value = pager_rates[pager.rate]; break;
+        case 2: value = pager_formats[pager.format]; break;
+        case 3: value = pager.polarity ? "Inverted" : "Normal"; break;
+        case 4: value = pager.reverse ? "LSB first" : "MSB first"; break;
+        default: value = "Open"; break;
         }
-        text(&F_S8,12,288,"Up/Down  OK  Back",C_DIM,C_BG);
-        return;
-    }
-    PagerAlias *alias=&pager.aliases[pager.alias_slot];
-    if(pager.page==PAGE_ALIASES){
-        ln_clear(10);ln_str(0,"Slot ");ln[5]=(char)('1'+pager.alias_slot);
-        text(&F_MED,12,45,ln,C_TEXT,C_BG);
-        ln_clear(8);ln_num(0,alias->ric,7,'0');
-        text(&F_MED,12,80,alias->name[0]?ln:"Empty",C_DIM,C_BG);
-        text(&F_MED,12,112,alias->name,C_TEXT,C_BG);
-        text(&F_S8,12,202,"Up/Down Slot   OK Edit",C_DIM,C_BG);
-        text(&F_S8,12,226,"# Delete       Back",C_DIM,C_BG);
-    } else if(pager.page==PAGE_NAME){
-        text(&F_MED,12,45,"Alias name",C_TEXT,C_BG);
-        text(&F_S8,12,85,pager.edit.name,C_TEXT,C_BG);
-        lcd_rect(12+pager.cursor*8u,105,8,2,C_ACCENT);
-        text(&F_S8,12,202,"Up/Down Letter",C_DIM,C_BG);
-        text(&F_S8,12,226,"P1/P2 Move  OK Save",C_DIM,C_BG);
+        if (pager.row) pager_line(72, value);
+        pager_line(289, "Up/Down  OK");
+    } else if (screen == PAGE_ALIASES) {
+        const PagerAlias *alias = &pager.aliases[pager.alias_slot];
+        pager_line(46, "Slot");
+        pager_number(66, pager.alias_slot + 1u, 1);
+        if (alias->name[0]) {
+            pager_number(95, alias->ric, 7);
+            pager_line(115, alias->name);
+        } else
+            pager_line(95, "Empty");
+        pager_line(265, "Up/Down  OK");
+        pager_line(289, "# Delete   Back");
+    } else if (screen == PAGE_NAME) {
+        pager_line(46, "Alias name");
+        pager_line(85, pager.edit.name);
+        lcd_rect(12 + pager.cursor * 8u, 105, 8, 2, C_ACCENT);
+        pager_line(265, "Up/Down Letter");
+        pager_line(289, "P1/P2 Move  OK");
     } else {
-        ln_clear(10);
-        ln_num(0,pager.input,pager.page==PAGE_FREQ?9u:7u,' ');
-        for(uint32_t i=0;i<11u;i++)number[i]=ln[i];
-        text(&F_MED,12,45,pager.page==PAGE_FREQ?"Frequency in Hz":"Enter RIC",C_TEXT,C_BG);
-        text(&F_MED,12,90,number,C_ACCENT,C_BG);
-        text(&F_S8,12,145,"Digits, then OK",C_DIM,C_BG);
-        text(&F_S8,12,169,"# Clear   Back Cancel",C_DIM,C_BG);
+        pager_line(46, screen == PAGE_FREQ ? "Enter Hz" : "Enter RIC");
+        pager_number(85, pager.input, screen == PAGE_FREQ ? 9u : 7u);
+        pager_line(265, "Digits + OK");
+        pager_line(289, "# Clear   Back");
     }
 }
 

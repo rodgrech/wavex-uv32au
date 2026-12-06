@@ -3,8 +3,8 @@
 #define WAVEX_POCSAG_HISTORY_H
 #include <stdint.h>
 #define POC_HISTORY 6u
-typedef struct {uint32_t seq,ric,hz;uint8_t len;char text[81];} PocPage;
-typedef struct {PocPage page[POC_HISTORY];uint32_t sequence,overwritten;uint8_t head,count,view;} PocHistory;
+typedef struct {uint32_t ric;char text[81];} PocPage;
+typedef struct {PocPage page[POC_HISTORY];uint8_t head,count,view;} PocHistory;
 static const PocPage *poc_history_at(const PocHistory *h,uint32_t offset)
 {
     if(offset>=h->count) return 0;
@@ -12,15 +12,18 @@ static const PocPage *poc_history_at(const PocHistory *h,uint32_t offset)
     if(i>=POC_HISTORY)i-=POC_HISTORY;
     return &h->page[i];
 }
-static void poc_history_add(PocHistory *h,uint32_t ric,uint32_t hz,const char *text,uint32_t len)
+static void poc_history_add(PocHistory *h,uint32_t ric,const char *text)
 {
     PocPage *p=&h->page[h->head];
-    if(!++h->sequence)h->sequence=1;
-    p->seq=h->sequence;p->ric=ric;p->hz=hz;p->len=(uint8_t)(len>80u?80u:len);
-    for(uint32_t i=0;i<p->len;i++)p->text[i]=text[i];
-    p->text[p->len]=0;
+    p->ric = ric;
+    uint32_t i = 0;
+    while (i < 80u && text[i]) {
+        p->text[i] = text[i];
+        i++;
+    }
+    p->text[i] = 0;
     if(++h->head==POC_HISTORY)h->head=0;
-    if(h->count<POC_HISTORY)h->count++;else h->overwritten++;
+    if(h->count<POC_HISTORY)h->count++;
     if(h->view && h->view+1u<h->count)h->view++;
 }
 #endif
