@@ -1,6 +1,6 @@
 # WaveX features
 
-Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5. Website: [wavexradio.com](https://wavexradio.com).
+Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5a. Website: [wavexradio.com](https://wavexradio.com).
 
 ## Radio
 
@@ -8,7 +8,8 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5. Website: [wavexr
 - **Channels and VFO.** Lower side button switches. Up to 1000 channels: the flasher loads up to 118 of your own from a CHIRP CSV export, and **Send to radio** at [wavexradio.com/channels](https://wavexradio.com/channels) puts up to 990 in the radio's memory chip. Typing a frequency in VFO that matches a saved channel jumps to it.
 - **Channel menu (8.5).** Hold the lower side button: find a channel by typing its name on the keys, save the VFO as a channel, rename, delete, put the channel in one of 15 zones, show one zone only. Each channel can have its own receive mode and power.
 - **Frequency entry.** Type 6 digits (e.g. `146520`). Tuning steps 5, 6.25, 12.5, 25 and 100 kHz (Back on the home screen cycles the step).
-- **Receive modes.** Settings → Receive: **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **FM**, **NFM** (narrow receive filter), **AM**.
+- **Modulation.** Settings → Modulation (8.5a; was Receive): **Auto** (AM in the air band 108–137 MHz with the factory's AM settings, FM elsewhere), **Wide FM**, **Narrow FM** (narrow receive filter and, from 8.5a, narrow transmit), **AM**, **USB**.
+- **Sound (8.5a).** Settings → Sound: **Clear** sets the radio chip's audio and microphone steps the way Baofeng's own firmware does on the 4829 chip; **Classic** is the sound of 8.5.
 - **Squelch 0–9** on P1/P2, **monitor**. **CTCSS** (50 standard tones) and **DCS** (104 standard codes): Settings → CTCSS and Settings → DCS each have Receive, Transmit, Ch squelch (channels listen for their own code) and Auto detect. Receive and transmit can differ; `#` turns a row off; digits type a value (885, 1000, 023).
 - **Busy lock** (Settings): no transmitting while the channel is busy. **Tail** (Settings): 55 Hz / DCS turn-off tail when you let go, and other radios' tails are cut off. **VOX** (Settings): Off, 1–5. **1750 Hz** burst (Settings). **Caller ID** (Settings): MDC1200 IDs of stations heard.
 - **Roger** (Settings → Roger): Off, Beep, or MDC1200 PTT ID with your own ID (Settings → MDC ID).
@@ -20,6 +21,13 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5. Website: [wavexr
 - **Battery saver** (Settings → Saver, off at first): after ten quiet seconds the receiver naps between short looks.
 - **Weather alert** (Settings → WX alert, experimental): checks the strongest NOAA weather channel for the alert tone every few quiet seconds.
 - **Activity log.** The last places a signal was heard are kept.
+
+## New in 8.5a
+
+| | |
+|---|---|
+| 🔊 **Sound** | Settings → Sound → **Clear**: crisper receive and transmit, microphone steps as the factory's (4829 radios). |
+| 📶 **Wide / narrow** | Settings → Modulation → **Narrow FM** now transmits narrow too, as the stock radio. |
 
 ## New in 8.5
 
@@ -55,7 +63,7 @@ Everything WaveX adds to the Baofeng UV-32, as of firmware 8.5. Website: [wavexr
 
 ## New in 8.1
 
-- **Wide RX** (Settings): VFO receive 14–660 and 894–1850 MHz (cell bands skipped). **USB** receive (Settings → Receive). Auto AM also on 225–400 MHz.
+- **Wide RX** (Settings): VFO receive 14–660 and 894–1850 MHz (cell bands skipped). **USB** receive (Settings → Modulation). Auto AM also on 225–400 MHz.
 - **1.25 m transmit** (222–225 MHz, experimental: check the 2nd harmonic first). **VOR ident** decoded on 108–118 MHz.
 - **Settings → Audio**: receive level Normal / Low / High. **APRS**: `*` picks the frequency for your region.
 - **SCOPE** waterfall, **S-meter** antenna compare (OK saves antenna A), **DMR** tag on home, **TOOLS** app: Heard log, Morse practice, Antenna test, Registers.

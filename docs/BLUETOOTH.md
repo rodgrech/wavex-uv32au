@@ -17,7 +17,7 @@ The UV-32's Bluetooth module is a BLE serial bridge. WaveX talks to it on the pr
 
 | Send | Reply / effect |
 |---|---|
-| `?` | `#UV32 fw 8.5 Bluetooth` (the version the radio runs) |
+| `?` | `#UV32 fw 8.5a Bluetooth` (the version the radio runs) |
 | `S` | one status line (see below) |
 | `N<name>` | rename the module, `OK` |
 | `F<hz>` | tune the VFO to that frequency in Hz, `OK` / `ERR` |

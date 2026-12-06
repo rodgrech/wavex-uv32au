@@ -8,6 +8,10 @@
  */
 #include <stdint.h>
 
+#ifndef WX_PAGER
+#define WX_PAGER 0
+#endif
+
 #define R32(a) (*(volatile uint32_t *)(a))
 #define R16(a) (*(volatile uint16_t *)(a))
 
@@ -822,7 +826,7 @@ static inline const WxCfg *wxcfg(void)
     return p;
 }
 #define RX_LOCK (wxcfg()->flags & 1u)
-#define FW_VER "8.5"
+#define FW_VER "8.5a"
 static uint32_t ch_hide(uint32_t i);
 static void pal_load(void);
 static uint16_t crc16x(const uint8_t *p, uint32_t n);
@@ -831,6 +835,11 @@ static const uint16_t steps[] = { 500, 625, 1250, 2500, 10000 };  /* 5, 6.25, 12
 static const char step_name[5][9] = { "5 kHz", "6.25 kHz", "12.5 kHz", "25 kHz", "100 kHz" };
 #define NSTEPS 5u
 
+#if WX_PAGER
+static uint32_t pager_active;
+#else
+#define pager_active 0u
+#endif
 static uint32_t mode, freq, ch, fm, sql, mon, rxm, step_i, scanning, is_open, rssi, ptt;
 static uint8_t ent_lead;                           /* 8.5: the first digit typed (FM: 8 or 9 = three digits) */
 static uint32_t entry, nentry, hi, lo, scan_hold, scan_wait, meter_level;
@@ -997,11 +1006,16 @@ static const uint16_t themes[] = { 0x2EB7, 0x262B, 0xFE62, 0xF7BE, 0x3C1E };
 #define MIC_DEF   4u
 #define MIC_WORD  228u
 #define FL_WORD   229u                            /* 8.5: stamp of the build that last started */
+#define SND_WORD  230u                            /* 8.5a: Settings > Sound, 1 = WaveX, 2 = DM-32 (else DM-32) */
+static uint8_t snd_wx;                             /* 1 = the WaveX audio set-up; 0 = the DM-32's (FD6818B only) */
 static uint8_t mic_lv;                             /* 1-5; 0 = the build's default */
+#define SND_DM (!cp4819 && !snd_wx)
+static uint32_t mic_level(void) { return mic_lv ? mic_lv : SND_DM ? 3u : MIC_DEF; }
 static uint32_t mic_gain(void)
 {
     static const uint8_t g[5] = { 0x10, 0x13, 0x16, 0x19, MIC_GAIN };
-    return g[(mic_lv ? mic_lv : MIC_DEF) - 1u];
+    static const uint8_t dm[5] = { 22, 24, 26, 28, 30 };   /* 8.5a: the DM-32's own five steps, 26 its default */
+    return SND_DM ? dm[mic_level() - 1u] : g[mic_level() - 1u];
 }
 
 /* The power level really used: the setting, except on GMRS channels 1-7 (462.5625 to 462.7125, the ones
@@ -1063,7 +1077,7 @@ static uint32_t tx_band_ok(uint32_t f)
 }
 static uint32_t tx_ok(void)
 {
-    if (tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (CH(ch).flags & CH_NOTX)))
+    if (pager_active || tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (CH(ch).flags & CH_NOTX)))
         return 0;
     return tx_band_ok(tx_freq());
 }
@@ -1258,7 +1272,10 @@ static void rf_tune(void)
 {
     uint32_t f = rxf(), am = is_am() && RXM != 3u;
     rf_write(0x37, cp4819 ? 0x1F0Fu : 0x9F1Fu);
-    rf_write(0x48, 0xB000u | (40u << 4) | (aud_lv == 1u ? 5u : aud_lv == 2u ? 15u : 9u));   /* receive level (8.0h: was 15 always) */
+    if (!cp4819 && !snd_wx)                        /* 8.5a: the DM-32's FD6818B audio words (its stock FM table) */
+        rf_write(0x48, 0xB000u | (0x38u << 4) | (aud_lv == 1u ? 2u : aud_lv == 2u ? 12u : 6u));
+    else
+        rf_write(0x48, 0xB000u | (40u << 4) | (aud_lv == 1u ? 5u : aud_lv == 2u ? 15u : 9u));   /* receive level (8.0h: was 15 always) */
     rf_write(0x30, 0x0000);
     rf_freq(f);
     rf_write(0x43, RXM >= 2u && RXM != 3u ? 0x4048u : 0x3028u);  /* narrow receive filter for NFM and USB (the factory's two values) */
@@ -1308,6 +1325,11 @@ static void rf_tune(void)
             rf_write(0x2A, am ? 0x7434u : 0x7400u);
             rf_write(0x2B, am ? 0x0500u : 0x0000u);
         }
+    }
+    if (!cp4819 && !am_on) {                       /* 8.5a: FM audio words, the DM-32's or WaveX's */
+        rf_write(0x2A, snd_wx ? 0x7400u : 0x6600u);
+        rf_write(0x2B, snd_wx ? 0x0000u : 0xC000u);
+        rf_write(0x7E, snd_wx ? 0x303Eu : 0x302Eu);
     }
     if ((RXM == 4u) != usb_on) {                   /* USB (8.0h), as the UV-K5 firmware: zero IF, no AFC */
         usb_on = RXM == 4u;
@@ -1380,8 +1402,10 @@ static void rf_start(void)
 
 /* Transmit on: the factory sequence (0x0800E4B4 -> 0x0800F7C0) for a plain FM channel without tones. */
 static void t_bg_stop(void);
+static uint16_t tx_r40;                           /* 8.5: 0x40 as it was before talking */
 static void tx_start(void)
 {
+    if (pager_active) return;
     t_bg_stop();                                   /* background text listening off before talking */
     uint32_t f = tx_freq();
     if (ps_sleep) {                                /* the chip was napping (battery saver): up first */
@@ -1399,8 +1423,8 @@ static void tx_start(void)
     if (!cp4819) {
         rf_write(0x31, rf_read(0x31) & 0xFFFEu);
         rf_write(0x42, 0x6B5A);
-        rf_write(0x2A, 0x7400);
-        rf_write(0x2B, 0x0000);
+        rf_write(0x2A, snd_wx ? 0x7400u : 0x6600u);
+        rf_write(0x2B, snd_wx ? 0x0000u : 0xC000u);
     }
     am_on = 0;                                     /* those four were "AM off"; rf_tune() sets it again after */
     if (usb_on) {
@@ -1413,12 +1437,19 @@ static void tx_start(void)
     rf_write(0x37, cp4819 ? 0x1D0Fu : 0x9D1Fu);
     rf_write(0x30, 0x0000);
     rf_freq(f);
-    rf_write(0x43, 0x3028);
+    rf_write(0x43, RXM == 2u ? 0x4048u : 0x3028u); /* 8.5: NFM transmits narrow too (12.5 kHz filter), as the stock radio */
     if (cp4819) {                                  /* the band word in 0x40 gives way to the deviation while talking */
         rf_write(0x40, 0x34EA);
         rf_band = 0xFF;                            /* so the next receive set-up writes the band words again */
     } else
         rf_write(0x30, rf_read(0x30) | 4u);
+    tx_r40 = rf_read(0x40);
+    if (SND_DM)                                    /* 8.5a: the DM-32's transmit deviation word */
+        rf_write(0x40, 0x34EA);
+    if (RXM == 2u) {                               /* narrow: half the deviation (2.5 kHz instead of 5) */
+        uint32_t d = rf_read(0x40);
+        rf_write(0x40, (d & 0xF000u) | ((d & 0x0FFFu) >> 1));
+    }
     rf_write(0x51, 0x0000);
     rf_write(0x52, rf_read(0x52) & 0x1FFFu);
     rf_write(0x51, 0x0000);
@@ -1435,10 +1466,14 @@ static void tx_start(void)
         rf_write(0x07, t[3]);
         rf_write(0x52, t[4]);
     }
-    rf_write(0x7D, (rf_read(0x7D) & 0xFFC0u) | mic_gain());
+    rf_write(0x7D, (!cp4819 && !snd_wx ? 0xE340u : (rf_read(0x7D) & 0xFFC0u)) | mic_gain());   /* 8.5a: the DM-32's mic word */
+    if (SND_DM)
+        rf_write(0x50, 0xBB20);                    /* 8.5a: the DM-32 mutes the mic across the switch, then opens it */
     if (!cp4819)
         rf_write(0x30, 0x0200);
     rf_write(0x30, 0xC1FE);
+    if (SND_DM)
+        rf_write(0x50, 0x3B20);
     if (cp4819)
         rf_write(0x50, 0x3B18);                    /* microphone path open, as the DM-32 notes have it after switching */
     rf_write(0x36, pa_reg(f));
@@ -1607,6 +1642,8 @@ static void tx_stop(void)
     rf_write(0x36, 0x007F);                       /* power stage off first */
     R32(GPIOC + BRR) = TX_A | TX_B | TXLED;
     rf_write(0x30, 0x0000);
+    if (!cp4819)
+        rf_write(0x40, tx_r40);                    /* 8.5: the wide deviation back (a narrow transmission halved it) */
     txing = 0;
     rf_tune();
 }
@@ -2654,7 +2691,7 @@ static void set_flush(void)
 
 static void ab_switch(void);
 /* ---- tools: signal hunter and spectrum ----------------------------------------------------------- */
-enum { SCR_HOME, SCR_MENU, SCR_HUNT, SCR_SPEC, SCR_APPS, SCR_GPS, SCR_RANGE, SCR_FLAP, SCR_WPT, SCR_SNAKE, SCR_TEXT, SCR_TET, SCR_DTMF, SCR_PAC, SCR_SAT, SCR_APRS, SCR_SMTR, SCR_OFFS, SCR_RPT, SCR_HW, SCR_FC, SCR_CLK, SCR_TOOLS, SCR_LOG, SCR_CW, SCR_REG, SCR_CHK, SCR_CHM };   /* values of in_menu: which screen is up */
+enum { SCR_HOME, SCR_MENU, SCR_HUNT, SCR_SPEC, SCR_APPS, SCR_GPS, SCR_RANGE, SCR_FLAP, SCR_WPT, SCR_SNAKE, SCR_TEXT, SCR_TET, SCR_DTMF, SCR_PAC, SCR_SAT, SCR_APRS, SCR_SMTR, SCR_OFFS, SCR_RPT, SCR_HW, SCR_FC, SCR_CLK, SCR_TOOLS, SCR_LOG, SCR_CW, SCR_REG, SCR_CHK, SCR_CHM, SCR_PAGER };   /* values of in_menu: which screen is up */
 static void set_mode(uint32_t m);
 static void home_draw(void);
 static void move(uint32_t up);
@@ -3087,7 +3124,7 @@ static void tool_key(uint32_t k, uint32_t back, uint32_t ok, uint32_t up, uint32
 }
 
 /* ---- menu ------------------------------------------------------------------------------------ */
-enum { MI_BT, MI_MODE, MI_OFFS, MI_SQL, MI_STEP, MI_DEMOD, MI_FMW, MI_MON, MI_SIZE, MI_COLOR, MI_BATT, MI_GPS, MI_TZ, MI_SAVER, MI_CLOSE, MI_CTCSS, MI_DCS, MI_BL, MI_SPEAK, MI_SCAN, MI_SKIPS, MI_WX, MI_SQT, MI_ROGER, MI_MDC, MI_CID, MI_BURST, MI_BUSY, MI_TAIL, MI_VOX, MI_WIDE, MI_AUDIO, MI_TXOFF, MI_CHIP, MI_MIC, MI_COUNT, MI_BACKUP, MI_VOICE };
+enum { MI_BT, MI_MODE, MI_OFFS, MI_SQL, MI_STEP, MI_DEMOD, MI_FMW, MI_MON, MI_SIZE, MI_COLOR, MI_BATT, MI_GPS, MI_TZ, MI_SAVER, MI_CLOSE, MI_CTCSS, MI_DCS, MI_BL, MI_SPEAK, MI_SCAN, MI_SKIPS, MI_WX, MI_SQT, MI_ROGER, MI_MDC, MI_CID, MI_BURST, MI_BUSY, MI_TAIL, MI_VOX, MI_WIDE, MI_AUDIO, MI_TXOFF, MI_CHIP, MI_MIC, MI_SOUND, MI_COUNT, MI_BACKUP, MI_VOICE };
 #define MENU_ROWS 5u
 #define MENU_Y 56u
 #define MENU_H 48u
@@ -3115,10 +3152,10 @@ static void row_val(uint32_t left, uint32_t right, uint32_t y, const char *v, ui
 
 static void menu_row(uint32_t i)
 {
-    static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Receive", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "DCS", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID", "Caller ID", "1750 Hz", "Busy lock", "Tail cut", "VOX", "Wide RX", "Audio", "TX", "Chip", "Mic" };
+    static const char *const label[MI_COUNT] = { "Bluetooth", "Mode", "Offset", "Squelch", "Step", "Modulation", "FM watch", "Monitor", "Size", "Colour", "TX power", "GPS", "Zone", "Saver", "Prio", "CTCSS", "DCS", "Light", "Speak", "Scan", "Skips", "WX alert", "Sq", "Roger", "MDC ID", "Caller ID", "1750 Hz", "Busy lock", "Tail cut", "VOX", "Wide RX", "Audio", "TX", "Chip", "Mic", "Sound" };
     static const char *const color[] = { "Cyan", "Green", "Yellow", "White", "Blue", "Studio", "AU Light" };
-    static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE, C_GREEN, C_ORNG, C_ORNG, C_BLUE, C_RED, C_PURP, C_GREEN, C_CYAN, C_RED, [MI_CHIP] = C_CYAN, [MI_MIC] = C_ORNG };
-    static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1, 13, 0, 0, 13, 11, 10, 13, 6, 0, [MI_CHIP] = 6, [MI_MIC] = 13 };
+    static const uint16_t ico[MI_COUNT] = { C_BLUE, C_BLUE, C_ORNG, C_BLUE, C_GREEN, C_RED, C_BLUE, C_DIM, C_PURP, C_ORNG, C_ORNG, C_BLUE, C_GREEN, C_GREEN, C_RED, C_PURP, C_PURP, C_PURP, C_GREEN, C_GREEN, C_DIM, C_RED, C_BLUE, C_GREEN, C_ORNG, C_ORNG, C_BLUE, C_RED, C_PURP, C_GREEN, C_CYAN, C_RED, [MI_CHIP] = C_CYAN, [MI_MIC] = C_ORNG, [MI_SOUND] = C_GREEN };
+    static const uint8_t glyph[MI_COUNT] = { 0, 0, 5, 1, 5, 6, 6, 3, 12, 16, 0, 7, 2, 17, 11, 10, 10, 17, 13, 5, 11, 6, 1, 13, 0, 0, 13, 11, 10, 13, 6, 0, [MI_CHIP] = 6, [MI_MIC] = 13, [MI_SOUND] = 13 };
     uint32_t sel = i == menu_i, bg = sel ? C_SELR : C_TILE, n = 0;
     const char *v = "";
     char num[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -3129,7 +3166,7 @@ static void menu_row(uint32_t i)
     case MI_MODE:  v = mode == M_CH ? "Channels" : mode == M_VFO ? "VFO" : "FM radio"; break;
     case MI_SQL:   num[0] = (char)('0' + sql); v = num; break;
     case MI_STEP:  v = step_name[step_i]; break;
-    case MI_DEMOD: { static const char *const rn[5] = { "Auto", "FM", "NFM", "AM", "USB" }; v = rn[rxm < 5u ? rxm : 0]; break; }
+    case MI_DEMOD: { static const char *const rn[5] = { "Auto", "Wide FM", "Narrow FM", "AM", "USB" }; v = rn[rxm < 5u ? rxm : 0]; break; }
     case MI_MON:   v = mon ? "On" : "Off"; break;
     case MI_FMW:   v = fmw_off ? "Off" : "On"; break;
     case MI_SIZE:  v = big_text ? "Large" : "Normal"; break;
@@ -3183,7 +3220,8 @@ static void menu_row(uint32_t i)
     case MI_WIDE:  v = wide_rx ? "On" : "Off"; break;
     case MI_TXOFF: v = RX_LOCK ? "Locked" : tx_off ? "Off" : (wxcfg()->flags & 2u) ? "Wide" : "On"; break;
     case MI_CHIP:  v = !chip_id19 ? "Auto 4829" : chip_set ? "As in 8.4" : "Auto 4819"; break;
-    case MI_MIC:   num[0] = (char)('0' + (mic_lv ? mic_lv : MIC_DEF)); num[1] = 0; v = num; break;
+    case MI_SOUND: v = cp4819 ? "Classic" : snd_wx ? "Classic" : "Clear"; break;
+    case MI_MIC:   num[0] = (char)('0' + mic_level()); num[1] = 0; v = num; break;
     case MI_AUDIO: { static const char *const an[3] = { "Normal", "Low", "High" }; v = an[aud_lv < 3u ? aud_lv : 0]; break; }
     case MI_VOX:   if (vox_lv) { num[0] = (char)('0' + vox_lv); v = num; } else v = "Off"; break;
     case MI_ROGER: v = roger == 2u ? "MDC" : roger ? "Beep" : "Off"; break;
@@ -3502,10 +3540,17 @@ static void menu_change(uint32_t more)
         break;
     case MI_MIC:                                   /* 8.5: microphone level 1-5 (OK / P2 louder, P1 quieter) */
         {
-            uint32_t l = mic_lv ? mic_lv : MIC_DEF;
+            uint32_t l = mic_level();
             l = more ? (l < 5u ? l + 1u : 1u) : (l > 1u ? l - 1u : 5u);
             mic_lv = (uint8_t)l;
             of_put(MIC_WORD, l);
+        }
+        break;
+    case MI_SOUND:                                 /* 8.5a: WaveX or the DM-32's audio words (FD6818B radios) */
+        if (!cp4819) {
+            snd_wx ^= 1u;
+            of_put(SND_WORD, snd_wx ? 1u : 2u);
+            if (!txing) rf_tune();
         }
         break;
     case MI_CHIP:                                  /* 8.4c: only where the chip reads 4819: its own set-up, or the one
@@ -5464,6 +5509,7 @@ static void fl_key(uint32_t k)
     }
 }
 
+#if !WX_PAGER
 /* ---- Tetris: 10 x 20 well of 13-pixel cells. P1/P2 or 4/6 move, Up/2/OK turn, Down/8 drop. ------------ */
 #define TR_X 10u
 #define TR_Y 32u
@@ -5638,6 +5684,8 @@ static void tr_key(uint32_t k)
         tr_fast = 1;
     tr_piece(1);
 }
+
+#endif
 
 /* ---- speech: a very small formant voice ------------------------------------------------------------
    Text is turned into phonemes with a short word list and letter rules, and each phoneme into sound:
@@ -8528,6 +8576,10 @@ static void ap_tick(void)
     }
 }
 
+#if WX_PAGER
+#include "pager_app.h"
+#endif
+
 /* ---- app launcher: two pages of tiles ------------------------------------------------------------- */
 static uint32_t app_i;
 #include "icons.h"
@@ -8536,6 +8588,9 @@ static const struct { char name[8]; uint16_t color; } apps[] = {           /* la
     {"FM", C_BLUE}, {"GPS", C_BLUE}, {"SETUP", C_DIM}, {"RANGE", C_PURP}, {"FLAPPY", C_GREEN}, {"WAYPT", C_GREEN},
     {"SNAKE", C_GREEN}, {"TEXT", C_PURP}, {"TETRIS", C_PURP}, {"DTMF", C_GREEN}, {"PACMAN", C_YEL},
     {"SAT", C_ORNG}, {"APRS", C_GREEN}, {"COMPASS", C_RED}, {"SMETER", C_YEL}, {"REPEAT", C_CYAN}, {"COUNTER", C_ORNG}, {"CLOCK", C_BLUE}, {"TOOLS", C_DIM}
+#if WX_PAGER
+    , {"PAGER", C_PURP}
+#endif
 };
 
 static void draw_icon(uint32_t i, uint32_t x, uint32_t y, uint32_t fg, uint32_t bg)
@@ -8557,14 +8612,24 @@ static void draw_icon(uint32_t i, uint32_t x, uint32_t y, uint32_t fg, uint32_t 
    app_i is a position: < NG on the grid (order[] gives the app), NG + k is dock slot k. */
 #include "icons36.h"
 #define APG 9u
-static const uint8_t order0[20] = { 1, 2, 3, 21, 18, 17, 6, 5, 19, 20, 16, 10, 14, 12, 9, 11, 15, 22, 23, 24 };   /* page 2: the games first */
+static const uint8_t order0[] = {
+    1, 2, 3, 21, 18, 17, 6, 5, 19, 20,
+#if WX_PAGER
+    25, /* Pager takes Tetris's place in this build. */
+#endif
+    16, 10,
+#if !WX_PAGER
+    14,
+#endif
+    12, 9, 11, 15, 22, 23, 24
+};
 /* 8.3: the grid holds only the apps the build keeps (no copy in memory: there is no room left there). */
-static uint32_t vis(uint32_t i)                    /* app at visible place i (i = 20: the count) */
+static uint32_t vis(uint32_t i)                    /* app at visible place i (i = array size: the count) */
 {
     uint32_t h = wxcfg()->hide, n = 0;
     if ((h & 0x1FFDE6Eu) == 0x1FFDE6Eu)             /* every grid app hidden: TOOLS stays */
         h &= ~(1u << 24);
-    for (uint32_t k = 0; k < 20u; k++)
+    for (uint32_t k = 0; k < sizeof order0; k++)
         if (!((h >> order0[k]) & 1u)) {
             if (n == i)
                 return order0[k];
@@ -8572,7 +8637,7 @@ static uint32_t vis(uint32_t i)                    /* app at visible place i (i 
         }
     return n;
 }
-#define NG vis(20)
+#define NG vis(sizeof order0)
 static const uint8_t dock[4] = { 0, 13, 7, 8 };
 static uint32_t app_pg;
 static uint32_t app_page(uint32_t i)
@@ -8590,6 +8655,14 @@ static uint32_t bg_at(uint32_t y)
 }
 static void draw_icon36(uint32_t i, uint32_t x, uint32_t y, uint32_t fg)
 {
+#if WX_PAGER
+    if (i == 25u) {
+        lcd_rect(x + 3u, y + 7u, 30, 22, fg);
+        lcd_rect(x + 6u, y + 10u, 24, 11, C_PURP);
+        lcd_rect(x + 20u, y + 24u, 8, 2, C_PURP);
+        return;
+    }
+#endif
     for (uint32_t row = 0; row < 36; row++) {
         uint32_t start = 0, on = 0;
         for (uint32_t c = 0; c <= 36; c++) {
@@ -8695,7 +8768,9 @@ static void apps_launch(uint32_t i)
     case 11: wp_open(); break;
     case 12: sn_open(); break;
     case 13: t_open(); break;
+#if !WX_PAGER
     case 14: tr_open(); break;
+#endif
     case 15: dt_open(); break;
     case 16: pm_open(); break;
     case 17: st_open(); break;
@@ -8706,6 +8781,9 @@ static void apps_launch(uint32_t i)
     case 22: fc_open(); break;
     case 23: ck_open(); break;
     case 24: tl_open(); break;
+#if WX_PAGER
+    case 25: pager_open(); break;
+#endif
     default: home_draw(); break;
     }
 }
@@ -10159,7 +10237,9 @@ static void on_key(uint32_t k)
         else if (in_menu == SCR_SNAKE) sn_key(k);
         else if (in_menu == SCR_PAC) pm_key(k);
         else if (in_menu == SCR_FLAP) fl_key(k);
+#if !WX_PAGER
         else if (in_menu == SCR_TET) tr_key(k);
+#endif
         else if (in_menu == SCR_DTMF) dt_key(k);
         else if (in_menu == SCR_SAT) st_key(k);
         else if (in_menu == SCR_APRS) ap_key(k);
@@ -10672,7 +10752,11 @@ void main_c(void)
     R32(GPIOF + BSRR) = FM_SDA | FM_SCL;
     make_output(GPIOF, 4);
     make_output(GPIOF, 5);
+#ifdef WX_PAGER_PREVIEW
+    say("uv32 fw " FW_VER " POCSAG preview");
+#else
     say("uv32 fw " FW_VER);
+#endif
     lcd_init();
     lcd_clear();
     sql = 3;
@@ -10707,6 +10791,8 @@ void main_c(void)
             chip_set = 1;
         if (pg[511] == OF_MAGIC && pg[MIC_WORD] >= 1u && pg[MIC_WORD] <= 5u)
             mic_lv = (uint8_t)pg[MIC_WORD];
+        if (pg[511] == OF_MAGIC && pg[SND_WORD] == 1u)
+            snd_wx = 1u;
         {                                          /* 8.5: a newly flashed build starts with TX on, whatever an
                                                       older build saved; Settings > TX Off still holds from here on */
             extern const uint32_t __ota_end[];         /* the stamp: a checksum of the program as flashed,
@@ -10748,6 +10834,12 @@ void main_c(void)
         uint32_t k;
         delay_ms(2);
         tick++;
+#if WX_PAGER
+        if (pager_active) {
+            pager_poll(tick);
+            continue;  /* Pager owns the receiver until Back restores the normal radio. */
+        }
+#endif
         ck_poll();
         dmr_step();
         if ((tick & 63u) == 0 && in_menu == SCR_CLK)
@@ -10983,8 +11075,10 @@ void main_c(void)
             pm_tick();
         if (in_menu == SCR_FLAP)
             fl_tick();
+#if !WX_PAGER
         if (in_menu == SCR_TET)
             tr_tick();
+#endif
         bt_tick();
         if (nb_left && !--nb_left && in_menu == SCR_HOME)
             home_draw();                           /* the message banner has had its time */

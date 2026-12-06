@@ -16,7 +16,7 @@ jobs:
         run: sh src/build.sh
       - name: Check it matches the release binary
         run: |
-          if cmp src/wavex-uv32.bin firmware/wavex-uv32-8.5.bin; then echo "identical to the release binary"; else echo "::warning::differs from firmware/ (expected if src/ changed)"; fi
+          if cmp src/wavex-uv32.bin firmware/wavex-uv32-8.5a.bin; then echo "identical to the release binary"; else echo "::warning::differs from firmware/ (expected if src/ changed)"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: wavex-uv32-firmware

@@ -4,7 +4,7 @@
 #   macOS:          brew install llvm lld   (then put $(brew --prefix llvm)/bin first in PATH)
 set -e
 cd "$(dirname "$0")"
-CF="--target=thumbv6m-none-eabi -mcpu=cortex-m0 -mthumb -Oz -ffreestanding -nostdlib -fno-builtin -fno-jump-tables -fno-unwind-tables -fno-asynchronous-unwind-tables -fomit-frame-pointer -Wall -Wextra -Werror"
+CF="-DWX_PAGER=${WX_PAGER:-0} --target=thumbv6m-none-eabi -mcpu=cortex-m0 -mthumb -Oz -ffreestanding -nostdlib -fno-builtin -fno-jump-tables -fno-unwind-tables -fno-asynchronous-unwind-tables -fomit-frame-pointer -Wall -Wextra -Werror"
 clang $CF -c main.c -o main.o
 clang $CF -c start.S -o start.o
 ld.lld -T link.ld --gc-sections -Map=fw.map -o fw.elf start.o main.o
