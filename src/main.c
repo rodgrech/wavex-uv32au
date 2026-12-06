@@ -10743,8 +10743,12 @@ void main_c(void)
     saver_off = 1;                                 /* battery saver: off unless switched on in Settings */
     fmw_off = 1u;                                 /* 8.5: FM watch Off unless saved On */
     set_load();                                   /* then whatever was saved last time */
-    if (ch_hide(ch))
-        bump(1);
+    if (mode == M_CH) {
+        if (ch_hide(ch))
+            bump(1);
+        freq = CH(ch).f;
+        ch_mp = CH(ch).mp;                          /* apply the memory's modulation and power before the first tune */
+    }
     pal_load();
     lcd_clear();
     boot_show();                                  /* stays up until the home screen is drawn */
