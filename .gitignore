@@ -3,3 +3,12 @@
 *.map
 src/wavex-uv32.bin
 __pycache__/
+
+dist/
+
+# Personal programming data stays local.
+private/
+profiles/
+labels/
+
+*.o.tmp

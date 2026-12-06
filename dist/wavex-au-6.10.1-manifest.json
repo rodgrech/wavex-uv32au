@@ -1,0 +1,19 @@
+{
+  "version": "6.10.1",
+  "variant": "public-example",
+  "file": "wavex-au-6.10.1-public-example-pocsag.bin",
+  "bytes": 102568,
+  "sha256": "f03e416537bb02d66bd2276ea879d8cc8be2b55d1a6c71d0c65c2934dbd43d45",
+  "crc16": "F7EB",
+  "service_tx": false,
+  "extended_tx": false,
+  "pocsag_rx": true,
+  "pager_frequencies": 1,
+  "channel_memories": 17,
+  "channel_data": "synthetic RX-only examples plus built-in satellite RX memories",
+  "personal_aliases_included": false,
+  "personal_channel_plan_included": false,
+  "ram_variable_bytes": 3604,
+  "ram_free_bytes": 492,
+  "hardware_verified": false
+}

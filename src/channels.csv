@@ -1,33 +1,14 @@
-Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,RxDtcsCode,CrossMode,Mode,TStep,Skip,Power,Comment,URCALL,RPT1CALL,RPT2CALL,DVCODE
-1,NOAA WX,162.550000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,S,5.0W,,,,,
-2,2M CALL,146.520000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-3,70CM CALL,446.000000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-4,GMRS 1,462.562500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-5,GMRS 2,462.587500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-6,GMRS 3,462.612500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-7,GMRS 4,462.637500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-8,GMRS 5,462.662500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-9,GMRS 6,462.687500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-10,GMRS 7,462.712500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-11,GMRS 8,467.562500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-12,GMRS 9,467.587500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-13,GMRS 10,467.612500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-14,GMRS 11,467.637500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-15,GMRS 12,467.662500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-16,GMRS 13,467.687500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-17,GMRS 14,467.712500,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-18,GMRS 15,462.550000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-19,GMRS 16,462.575000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-20,GMRS 17,462.600000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-21,GMRS 18,462.625000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-22,GMRS 19,462.650000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-23,GMRS 20,462.675000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-24,GMRS 21,462.700000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-25,GMRS 22,462.725000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-26,MURS 1,151.820000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-27,MURS 2,151.880000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-28,MURS 3,151.940000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-29,MURS 4,154.570000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-30,MURS 5,154.600000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-31,MARINE 16,156.800000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,FM,5.00,,5.0W,,,,,
-32,AIR GUARD,121.500000,,0.000000,,88.5,88.5,023,NN,023,Tone->Tone,AM,5.00,,5.0W,,,,,
+Zone,Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,RxDtcsCode,CrossMode,Mode,TStep,Skip,Power,Comment
+UHF CB,1,CB EX1,476.425000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+UHF CB,2,CB EX2,476.437500,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+UHF CB,3,CB EX3,476.450000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+UHF CB,4,CB EX4,476.462500,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+UHF CB,5,CB EX5,476.475000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+RFS,6,ZONE2 EX1,146.520000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+RFS,7,ZONE2 EX2,146.532500,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+RFS,8,ZONE2 EX3,146.545000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+RFS,9,ZONE2 EX4,146.557500,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+RFS,10,ZONE2 EX5,146.570000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+Marine,11,ZONE3 EX1,146.530000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+Other,12,HAM EX1,146.540000,off,0,,88.5,88.5,023,,,,NFM,,,,RX-only synthetic example; not a service channel plan
+Other,13,AIR EX1,121.500000,off,0,,88.5,88.5,023,,,,AM,,,,RX-only synthetic example; not a service channel plan

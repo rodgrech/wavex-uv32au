@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const s=fs.readFileSync('link.html','utf8');new vm.Script(s.slice(s.indexOf('<script>')+8,s.indexOf('</script>')));
+const nodes={settingsNotice:{dataset:{}},tzApply:{},hamApply:{},tzStatus:{dataset:{}},hamStatus:{dataset:{}},radioTimezone:{value:'Australia/Sydney'}};
+const ctx=vm.createContext({nodes,console,Date});vm.runInContext(`const pend=[];let pagerActive=false;let toastText='';function $(id){return nodes[id];}function set(id,text){nodes[id].textContent=text;}function toast(s){toastText=s;}function ianaRadioOffset(){return 23;}`,ctx);
+vm.runInContext(s.slice(s.indexOf('function settingFeedback('),s.indexOf('function applyRadioTimezone(')),ctx);
+vm.runInContext(s.slice(s.indexOf('function ack('),s.indexOf('// ---------------------------------------------------------------- status',s.indexOf('function ack('))),ctx);
+vm.runInContext("pend.push({kind:'Z',extra:'Australia/Sydney',t:Date.now()});ack(true)",ctx);
+assert.equal(nodes.tzStatus.dataset.state,'ok');assert.equal(nodes.tzApply.textContent,'Applied');assert.match(nodes.settingsNotice.textContent,/Setting applied/);assert.match(nodes.tzStatus.textContent,/Setting applied: Australia\/Sydney/);
+vm.runInContext("timezoneConfirmed('z;23')",ctx);assert.match(nodes.tzStatus.textContent,/Radio confirmed/);
+vm.runInContext("timezoneConfirmed('z;22')",ctx);assert.equal(nodes.tzStatus.dataset.state,'bad');
+vm.runInContext("pend.push({kind:'I',extra:'VK2ABC-7',t:Date.now()});ack(true)",ctx);assert.match(nodes.hamStatus.textContent,/Setting applied: VK2ABC-7/);
+vm.runInContext("pend.push({kind:'I',t:Date.now()});ack(false)",ctx);assert.equal(nodes.hamStatus.dataset.state,'bad');
+assert(s.includes('background:#2c2c2e; color:#fff; caret-color:#fff'));
+assert(s.includes("t.tagName === 'SELECT'"));
+assert(s.includes('No confirmation received.'));
+console.log('Settings feedback: confirmed timezone/identity, mismatch, rejection, readable inputs and no-response handling pass.');

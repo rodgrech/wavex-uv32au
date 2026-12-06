@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>UV-32 Link</title>
+<title>UV-32 AU Link</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230a84ff'/%3E%3Cpath d='M32 14l11 10-11 10 11 10-11 10V14z' fill='none' stroke='white' stroke-width='5' stroke-linejoin='round'/%3E%3Cpath d='M20 25l12 9M20 43l12-9' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -21,6 +21,15 @@ body {
 }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 input { font: inherit; color: inherit; user-select: text; }
+#tab-settings input, #tab-settings select, #tab-update input:not([type=file]), #tab-update textarea { background:#2c2c2e; color:#fff; caret-color:#fff; border:1px solid #636366; border-radius:6px; padding:6px 8px; font:inherit; user-select:text; }
+#tab-settings input:focus, #tab-settings select:focus, #tab-update input:focus, #tab-update textarea:focus { outline:2px solid var(--blue); outline-offset:2px; }
+#tab-settings input::placeholder { color:#a1a1a6; }
+#tzStatus, #hamStatus, #micStatus, #pagerConfigStatus, #linkSatStatus { margin-top:8px; user-select:text; }
+.settings-notice{padding:12px;border:1px solid #636366;border-radius:8px;margin-bottom:10px;white-space:pre-wrap}
+#tab-settings [data-state=ok]{background:#123422;padding:9px;border-radius:6px}
+#tab-settings [data-state=bad]{background:#3b1c1c;padding:9px;border-radius:6px}
+#tab-settings [data-state=ok] { color:var(--green); }
+#tab-settings [data-state=bad] { color:#ffb4ae; }
 .hide { display: none !important; }
 
 /* ---- top bar ---- */
@@ -132,6 +141,8 @@ body:not(.live) .radio .live-dim { opacity: .35; }
 .empty big { display: block; font-size: 40px; margin-bottom: 6px; opacity: .6; }
 .when { text-align: center; color: var(--dim); font-size: 11.5px; margin: 12px 0 6px; font-weight: 500; }
 .row { display: flex; }
+.row.pager { flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 10px; }
+.pagerlabel { color: var(--dim); font-size: 11px; max-width: 90%; overflow-wrap: anywhere; }
 .row.out { justify-content: flex-end; }
 .bubble { max-width: 76%; padding: 8px 13px; border-radius: 19px; font-size: 14.5px; line-height: 1.35; word-wrap: break-word; white-space: pre-wrap; }
 .in .bubble { background: #3a3a3c; border-bottom-left-radius: 6px; }
@@ -168,6 +179,14 @@ body:not(.live) .radio .live-dim { opacity: .35; }
 .screen { display: flex; align-items: center; justify-content: space-between; background: var(--card2); border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; }
 .screen span { color: var(--dim); font-size: 12px; }
 .screen b { font-size: 13.5px; }
+#tab-remote { overflow-y: auto; }
+.virtual-radio { width: min(240px, 100%); min-height: 272px; box-sizing: border-box; margin: 0 auto 14px; padding: 12px; border: 7px solid #101114; border-radius: 15px; background: #d6e8f6; color: #15212c; font-family: ui-monospace, Consolas, monospace; user-select: text; flex-shrink: 0; box-shadow: inset 0 0 0 1px #30343b; }
+.virtual-top { display: flex; justify-content: space-between; background:#111d27; color:#fff; font-size:10px; margin:-12px -12px 12px; padding:8px 10px; }
+.virtual-title { color:#425565; background:#fff; border-left:4px solid #1973b8; padding:8px 8px 0; font-size:13px; min-height:18px; overflow-wrap:anywhere; }
+.virtual-main { background:#fff; border-left:4px solid #1973b8; padding:6px 8px 10px; font-size:23px; font-weight:700; line-height:1.2; margin:0 0 8px; overflow-wrap:anywhere; }
+.virtual-signal { color: #22516c; font-size: 11px; min-height: 16px; margin-bottom: 12px; }
+.virtual-detail { background:#fff; border-left:4px solid #1973b8; padding:10px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.4; min-height: 52px; }
+.virtual-footer { background:#1765a0; color:#fff; padding:8px; font-size:10px; margin-top:12px; }
 .hints { color: var(--dim2); font-size: 11.5px; text-align: center; margin-top: 12px; line-height: 1.7; }
 kbd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 5px; background: var(--card2); color: var(--dim); font: 600 11px/18px inherit; text-align: center; border-bottom: 1px solid #111; }
 .search { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -283,9 +302,17 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 5px
 
   <!-- remote, channels, console -->
   <section class="card ctl">
-    <div class="seg" id="seg"><button data-tab="remote" class="on">Remote</button><button data-tab="chans">Channels</button><button data-tab="update">Update</button><button data-tab="console">Console</button></div>
+    <div class="seg" id="seg"><button data-tab="remote" class="on">Remote</button><button data-tab="chans">Channels</button><button data-tab="update">Update</button><button data-tab="settings">Radio settings</button><button data-tab="console">Console</button></div>
     <div class="tab on" id="tab-remote">
       <div class="screen"><span>Radio screen</span><b id="scrname">—</b></div>
+      <div class="virtual-radio" role="region" aria-label="Live radio display">
+        <div class="virtual-top"><span id="vlink">OFFLINE</span><span id="vbattery">--</span></div>
+        <div class="virtual-title" id="vtitle">Radio display</div>
+        <div class="virtual-main" id="vmain">Disconnected</div>
+        <div class="virtual-signal" id="vsignal"></div>
+        <div class="virtual-detail" id="vdetail">Connect to see live radio status.</div>
+        <div class="virtual-footer" id="vfooter">Status display from Bluetooth telemetry</div>
+      </div>
       <div class="pad">
         <button class="key ok" data-key="ok">≡<small>OK</small></button>
         <button class="key nav" data-key="up">▲</button>
@@ -313,12 +340,48 @@ kbd { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 5px
         <div class="updrow"><span>Update file</span><b id="updfile">none chosen</b></div>
         <label class="pick" id="updpick">Choose firmware file…<input type="file" id="updinput" accept=".html,.htm,.bin" hidden></label>
         <div class="note2">Pick the <b>uv32-fw.html</b> file you get for each new version (a .bin works too). The radio updates over Bluetooth in about 3 minutes: keep the PC near the radio, battery above 30%. If it gets cut off, the radio waits safely and you can finish with the cable.</div>
+        <details style="margin:12px 0"><summary>Satellite passes over Bluetooth</summary>
+        <p><label>Latitude <input id="linkSatLat" value="" size="8"></label> <label>Longitude <input id="linkSatLon" value="" size="9"></label>
+        <button class="btn small" id="linkSatLocate">Use PC location</button>
+        <button class="btn small" id="linkSatRadio">Use radio GPS</button></p>
+        <p class="note2">Choose the firmware file above, then prepare the next seven days of passes. This updates the whole firmware over Bluetooth, including the channel list in that file. Radio GPS time is still required for its SAT screen.</p>
+        <textarea id="linkSatList" rows="2" style="width:100%">25544, ISS, 437.800</textarea>
+        <details><summary>Paste current TLE orbit data if download fails</summary><textarea id="linkSatTle" rows="4" style="width:100%"></textarea></details>
+        <button class="btn small" id="linkSatBuild">Prepare satellite passes</button>
+        <div class="note2" id="linkSatStatus" role="status" aria-live="polite">Enter your location or use PC / radio GPS. Satellite entries: catalogue number, name, receive MHz.</div></details>
         <div class="updbar"><i id="updfill"></i></div>
         <div id="updstate" class="updstate"></div>
         <button id="updgo" class="btn primary" disabled>Start update</button>
       </div>
     </div>
+    <div class="tab" id="tab-settings" style="overflow-y:auto">
+      <div id="settingsNotice" class="settings-notice" role="status" aria-live="polite">Changes are confirmed here after the radio replies.</div>
+      <div style="padding:10px 0"><label>Radio timezone <select id="radioTimezone"><option>Australia/Sydney</option><option>Australia/Melbourne</option><option>Australia/Hobart</option><option>Australia/Brisbane</option><option>Australia/Perth</option><option>Etc/UTC</option></select></label>
+      <button class="btn small" id="tzApply">Apply timezone</button>
+      <button class="btn small" id="tzComputer">Use computer timezone</button>
+      <div class="note2" id="tzStatus" role="status" aria-live="polite">IANA timezone. Link updates the radio offset while connected; reconnect after a daylight-saving change. GPS supplies clock time.</div></div>
+      <div style="padding:8px 0"><label>APRS callsign <input id="hamCall" type="text" maxlength="6" size="7" placeholder="VK2ABC" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <label>APRS SSID (0–15) <input id="hamSsid" type="number" min="0" max="15" value="7" style="width:55px"></label>
+      <button class="btn small" id="hamApply">Set callsign</button>
+      <div class="note2" id="hamStatus" role="status" aria-live="polite">SSID is the callsign suffix, e.g. VK2ABC-7; not a DMR/RadioID number. Setting identity does not transmit or enable beaconing.</div></div>
+      <div style="padding:10px 0"><label>Radio microphone gain (0–31) <input id="micGain" type="number" min="0" max="31" value="18" style="width:70px"></label>
+      <button class="btn small" id="micApply">Apply mic gain</button>
+      <button class="btn small" id="micReset">Restore 18</button>
+      <div class="note2" id="micStatus" role="status">Firmware 6.9.3 test control. Default 18; higher increases input gain. Resets to 18 on power-off. Deviation and RF power are separate.</div></div>
+      <div style="padding:10px 0"><b>POCSAG single-frequency receiver</b>
+      <p><label>Frequency (MHz) <input id="pagerFreq1" type="text" inputmode="decimal" value="148.5875" size="10"></label></p>
+      <p><button id="pagerApply" class="btn small">Apply pager frequency</button> <button id="pagerRead" class="btn small">Read from radio</button></p>
+      <div id="pagerConfigStatus" class="note2" role="status" aria-live="polite">Firmware 6.10.0 listens continuously on one frequency. Frequency resets on power-off; message history and aliases remain available.</div></div>
+      <div style="padding:10px 0"><b>Radio chip diagnostics</b>
+      <p><button id="radioDiagRead" class="btn small">Read radio diagnostics</button></p>
+      <pre id="radioDiagStatus" class="settings-notice" role="status" aria-live="polite">Install 6.10.0 to identify the chip and active RF setup. Diagnostics only read registers.</pre>
+      <label>Receive audio <select id="rxAudio"><option value="0">Normal</option><option value="1">Low</option><option value="2">High (previous level)</option></select></label>
+      <button id="rxAudioApply" class="btn small">Apply RX audio</button>
+      <div id="rxAudioStatus" class="note2" role="status" aria-live="polite">Speaker audio level; microphone gain is separate. Factory/Classic squelch can be selected on the radio.</div></div>
+    </div>
     <div class="tab" id="tab-console">
+      <div style="padding:10px 0"><button class="btn small" id="pagermonitor">Start pager monitor</button>
+        <pre id="pagerstatus" style="white-space:pre-wrap;user-select:text">Requires the AU pager diagnostic firmware. Open POCSAG on the radio, then start monitoring.</pre></div>
       <div class="log" id="log"></div>
       <div class="rawrow"><input id="raw" placeholder="Command, e.g. S or K16" autocomplete="off"><button id="sendraw" class="btn small">Send</button>
         <label><input type="checkbox" id="showst"> status</label></div>
@@ -350,7 +413,7 @@ const SERVICES = [0xffe0, 0xfff0, 0xff00, 0xffb0, 0xffc0, 0xffd0, 0xffe5, 0xae00
   '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '49535343-fe7d-4ae5-8fa9-9fafd205e455'];
 // The radio's key codes (firmware 6.0: "K<code>" presses that key)
 const KEY = { back: 0, ok: 1, '3': 4, '6': 5, '9': 6, '#': 7, '2': 8, '5': 9, '8': 10, '0': 11, '1': 12, '4': 13, '7': 14, '*': 15, up: 16, down: 17, p2: 18, p1: 19 };
-const SCREENS = ['Home', 'Settings', 'Signal hunter', 'Spectrum', 'Apps', 'GPS', 'Range test', 'Flappy Bird', 'Waypoints', 'Snake', 'Messages', 'Tetris', 'DTMF', 'Pac-Man', 'Satellites', 'APRS', 'S-meter'];
+const SCREENS = ['Home', 'Settings', 'Signal hunter', 'Spectrum', 'Apps', 'GPS', 'Range test', 'Waypoints', 'Messages', 'DTMF', 'Satellites', 'APRS', 'S-meter', 'Offset', 'POCSAG', 'Zones'];
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 const bytesOf = dv => String.fromCharCode.apply(null, new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength));   // one character per byte
@@ -413,10 +476,13 @@ function setConn(kind, text) {
   document.body.classList.toggle('live', kind === 'ok');
 }
 function refresh() {
+  drawVirtualDisplay();
   const busy = linked || retryT;
   $('connect').classList.toggle('hide', !!busy);
   $('disconnect').classList.toggle('hide', !busy);
-  $('send').disabled = !linked || !$('msgin').value.trim();
+  $('send').disabled = !linked || pagerActive || !$('msgin').value.trim();
+  $('msgin').disabled = pagerActive;
+  $('msgin').placeholder = pagerActive ? 'Paging is receive only' : 'Text message';
   $('go').disabled = !linked;
   $('sendraw').disabled = !linked;
   if (typeof updUI === 'function' && $('updgo')) updUI();
@@ -517,6 +583,7 @@ function locked() {                              // the radio answered: this is 
   log('-- the radio answers; sending on ' + short(txc.uuid), 'sys');
   if (dev.name) cmd('N' + dev.name, 'N');        // the radio shows this name in Settings > Bluetooth
   send('S');
+  if (!pagerTimer) $('pagermonitor').click();
   chTried = false;
   setTimeout(loadChannels, 500);
 }
@@ -526,6 +593,7 @@ function lost() {                                // the link dropped: say so at 
   ota.gen++;                                     // stop sending a page into a dead link
   if (ota.state === 'running') updUI('Link lost: reconnecting, the update carries on where it stopped…', true);
   if (ota.state === 'done') updUI('The radio is restarting with the new firmware…');
+  pagerActive = false;pagerHistoryAvailable=false;
   linked = false; rxc = txc = null; pend.length = 0; clearTimeout(probeT);
   if (byUser) { setConn('', 'Disconnected'); log('-- disconnected', 'sys'); refresh(); drawStatus(); return; }
   setConn('bad', 'Disconnected · radio off or out of range');
@@ -558,6 +626,7 @@ async function remembered() {                    // Chrome may let us reopen the
 }
 
 setInterval(() => {                              // silence for 5 s: probably switched off; older firmware needs asking
+  drawVirtualDisplay();
   if (!linked || ota.state === 'running') return;
   const now = Date.now();
   for (const p of pend) if (p.kind === 'T' && !p.done && now - p.t > 8000 && p.extra.state === 'sending') {   // no word back: not sent
@@ -582,7 +651,12 @@ function send(line, quiet) {                     // in 20-byte pieces, one after
 }
 function cmd(line, kind, extra) {                // a command answered by OK or ERR
   if (!send(line)) { toast('Not connected to the radio', 'bad'); return false; }
-  pend.push({ kind, extra, t: Date.now() });
+  const request={kind,extra,line,t:Date.now()};
+  pend.push(request);
+  if(kind==='Z'||kind==='I'||kind==='V'||kind==='Q'||kind==='D'||kind==='L')setTimeout(()=>{
+    if(!pend.includes(request))return;
+    settingFeedback(kind==='Z'?'tzStatus':kind==='V'?'micStatus':kind==='Q'?'pagerConfigStatus':kind==='D'?'radioDiagStatus':kind==='L'?'rxAudioStatus':'hamStatus','No confirmation received. Check the connection and radio firmware ('+(kind==='Q'||kind==='D'||kind==='L'?'6.10.0':kind==='V'?'6.9.3':'6.9.2')+' or newer).','bad');
+  },8000);
   return true;
 }
 
@@ -607,6 +681,97 @@ function resync() {                             // junk again: the radio lost th
   heardHello = 0; probeI = 0; probeStart = 0; warned = false;
   probe();
 }
+const pagerAliases = {};
+let pagerTimer = null, pagerActive = false, pagerHz = 0, pagerSnapshot = null, pagerUpdatedAt = 0;
+let pagerLastSnapshot = store.get("pagerLastSnapshot", "");
+const pagerStoredCursor=store.get('pagerHistoryCursor',{});
+let pagerHistorySession=Number(pagerStoredCursor && pagerStoredCursor.session)>>>0;
+let pagerHistoryCursor=Number(pagerStoredCursor && pagerStoredCursor.cursor)>>>0;
+let pagerHistoryAvailable=false,pagerHistoryOldest=0,pagerHistoryCount=0,pagerHistoryOverwritten=0,pagerLatestPage=null;
+const pagerAfter=(a,b)=>((a-b)|0)>0;
+function pagerHistoryLine(line) {
+  const f=line.split(';');
+  if(f[0]==='H') {
+    if(f.length!==6 || !f.slice(1).every(v=>/^\d+$/.test(v)))return;
+    const session=+f[1];pagerHistoryAvailable=true;pagerHistoryOldest=+f[2];
+    pagerHistoryCount=+f[4];pagerHistoryOverwritten=+f[5];
+    if(session!==pagerHistorySession) {
+      pagerHistorySession=session;pagerHistoryCursor=0;pagerLatestPage=null;
+      store.set('pagerHistoryCursor',{session,cursor:0});
+      if(pagerHistoryCount)send('J0',true);
+    }
+    drawVirtualDisplay();return;
+  }
+  if(f[0]!=='M' || f.length<6 || !f.slice(1,5).every(v=>/^\d+$/.test(v)))return;
+  const session=+f[1],seq=+f[2],hz=+f[3],ric=+f[4],text=f.slice(5).join(';');
+  if(!seq || ric>2097151 || !text.trim() || session!==pagerHistorySession)return;
+  if(pagerHistoryCursor && !pagerAfter(seq,pagerHistoryCursor))return;
+  const expected=((pagerHistoryCursor+1)>>>0)||1;
+  if(seq!==(pagerHistoryCursor?expected:pagerHistoryOldest) && seq!==pagerHistoryOldest) {send('J'+pagerHistoryCursor,true);return;}
+  if(pagerHistoryCursor && seq!==expected)log('!! Older radio pages were overwritten before collection','err');
+  const page={capcode:ric,hz,alias:pagerAliases[ric]||'Unknown capcode',session,sequence:seq};
+  msgIn(text,page);pagerLatestPage={...page,text};pagerHistoryCursor=seq;
+  store.set('pagerHistoryCursor',{session,cursor:seq});drawVirtualDisplay();
+  if(linked)send('J'+seq,true);
+}
+function drawVirtualDisplay() {
+  const s=st, p=pagerSnapshot;
+  const set=(id,value)=>{$(id).textContent=value;};
+  const stale=linked && (Date.now()-lastStatus>5000 || (pagerActive && Date.now()-pagerUpdatedAt>6000));
+  set('vlink',!linked?'OFFLINE':stale?'STALE':s&&s.tx?'TX':pagerActive?'PAGER':'RX');
+  set('vbattery',linked&&s?s.bat+'%':'--');
+  set('vtitle','Radio display');set('vmain','Disconnected');set('vsignal','');
+  set('vdetail','Connect to see live radio status.');set('vfooter','Status display from Bluetooth telemetry');
+  if(!linked) return;
+  if(!s && !p) {set('vmain','Connecting');set('vdetail','Waiting for radio status...');return;}
+  if(s) set('vsignal',s.mode==='F'?'FM signal '+s.bars+'/12':sText(s.lvl)+'  '+dBm(s.lvl)+' dBm');
+  if(pagerActive && p) {
+    set('vtitle','POCSAG RX');set('vmain',mhz(+p[2])+' MHz');
+    set('vdetail','Sync '+p[4]+'  Words '+p[5]+'\nGood '+p[6]+'  Bad '+p[7]);
+    if(p[12]==='1' && !pagerHistoryAvailable) set('vdetail',(pagerAliases[p[11]]||'Unknown capcode')+'\nRIC '+p[11]+'\n\n'+p.slice(13).join(';'));
+    if(pagerHistoryAvailable && pagerLatestPage) set('vdetail',pagerLatestPage.alias+'\nRIC '+pagerLatestPage.capcode+'\n\n'+pagerLatestPage.text);
+    set('vfooter',pagerHistoryAvailable?'RX live | '+pagerHistoryCount+'/6 saved':p[12]==='1'?'OK: clear and resume':p[3]+' baud | Receive only');
+  } else if(s && s.screen) {
+    set('vtitle',SCREENS[s.screen]||'Radio screen');set('vmain',SCREENS[s.screen]||'Screen '+s.screen);
+    set('vdetail','Menu contents are not sent by the radio.\nUse the remote keys below.');
+  } else if(s) {
+    const zones=['All channels','UHF CB','RFS','Marine','Amateur','Aviation'];
+    set('vtitle',s.mode==='C'?(zones[s.zone]||'Channels'):s.mode==='F'?'FM RADIO':'VFO');
+    set('vmain',s.mode==='C'?(s.name||'Channel'):mhz(s.hz)+' MHz');
+    set('vdetail',s.mode==='C'?'Channel '+(s.zoneChan||s.chan):s.name||'');
+    set('vfooter',s.tx?'Transmitting':s.scan?'Scanning':s.open?'Receiving':'Standby');
+  }
+  if(stale) set('vfooter','Status is stale - last known state');
+}
+function drawPagerHeader() {
+  $('chname').textContent = pagerActive ? 'Pager Decoder' : ((st && st.name) || 'VFO');
+  if (!pagerActive) return;
+  $('msgsub').textContent = 'POCSAG pages on ' + mhz(pagerHz) + ' MHz - receive only';
+}
+function pagerMessage(p) {
+  if(pagerHistoryAvailable)return;
+  if (p[1] !== '1') return;
+  if (p[12] !== '1') { pagerLastSnapshot = ''; store.set('pagerLastSnapshot', ''); return; }
+  const text = p.slice(13).join(';');
+  if (!text.trim() || +p[11] > 2097151) return;
+  const key = JSON.stringify(p.slice(2));
+  if (key === pagerLastSnapshot) return;
+  pagerLastSnapshot = key; store.set('pagerLastSnapshot', key);
+  msgIn(text, { capcode: +p[11], hz: +p[2], alias: pagerAliases[p[11]] || 'Unknown capcode' });
+}
+function pagerStatus(line) {
+  const p = line.split(';');
+  if (p.length < 14 || !p.slice(1, 13).every(v => /^\d+$/.test(v))) return;
+  pagerActive = p[1] === '1'; pagerHz = +p[2]; pagerSnapshot = p; pagerUpdatedAt = Date.now();
+  drawStatus(); drawPagerHeader(); refresh();
+  pagerMessage(p);
+  $('pagerstatus').textContent = (p[1] === '1' ? 'Pager active' : 'Pager closed') + ' · ' + mhz(+p[2]) + ' MHz · ' + p[3] + ' baud\n' +
+    'Sync ' + p[4] + '  Words ' + p[5] + '  Good ' + p[6] + '  Bad ' + p[7] + '\n' +
+    'Software sync ' + p[8] + '  Locked ' + p[9] + '  Slot ' + p[10] + '\n' +
+    (p[12] === '1' ? 'Capcode ' + p[11] + '\n' + p.slice(13).join(';') : 'Waiting for a complete message') +
+    (pagerHistoryAvailable?'\nHistory '+pagerHistoryCount+'/6 | '+pagerHistoryOverwritten+' overwritten':'') +
+    '\nUpdated ' + new Date().toLocaleTimeString();
+}
 function handle(line) {
   if (/[^\x20-\x7e]/.test(line)) {             // junk: the radio and its Bluetooth chip are not at the same speed
     const now = Date.now();
@@ -627,7 +792,13 @@ function handle(line) {
     return;
   }
   if (/^(S;|c;|#UV32|R|OK$|ERR$|K$|X$)/.test(line)) talking = true;
-  if (!heardHello && /^#UV32 fw [\d.]+$/.test(line)) { heardHello = Date.now(); locked(); }
+  if (!heardHello && /^#UV32 (?:fw [\d.]+|AU [\d.]+-dev)(?: Bluetooth)?$/.test(line)) { heardHello = Date.now(); locked(); }
+  if (/^[HM];/.test(line)) { pagerHistoryLine(line); log('< '+line,line[0]==='H'?'st':'in'); return; }
+  if (line.startsWith('P;')) { pagerStatus(line); log('‹ ' + line, 'in'); return; }
+  if(line.startsWith('d;')){log('‹ '+line,'in');radioDiagnostics(line);return;}
+  if(line.startsWith('q;')){pagerConfigConfirmed(line);return;}
+  if (/^v;\d{1,2}$/.test(line)&&Number(line.slice(2))<=31) {confirmSettingReadback('V',Number(line.slice(2)));settingFeedback('micStatus','Setting applied: microphone gain '+line.slice(2)+'. Radio confirmed.','ok');return;}
+  if (line.startsWith('z;')) {timezoneConfirmed(line);return;}
   if (line.startsWith('S;')) { log('‹ ' + line, 'st'); status(line.split(';')); return; }
   if (line.startsWith('c;')) { chanLine(line.split(';')); return; }
   if (line.startsWith('#st')) return;
@@ -648,7 +819,16 @@ function ack(ok) {
   while (pend.length && Date.now() - pend[0].t > 10000) pend.shift();
   const p = pend.shift();
   if (!p) return;
-  if (p.kind === 'T') {
+  if(p.kind==='L'){settingFeedback('rxAudioStatus',ok?'Setting applied: receive audio.':'Radio rejected RX audio. Release PTT; firmware 6.10.0 required.',ok?'ok':'bad');if(ok)cmd('D','D');}
+  else if(p.kind==='Q'){settingFeedback('pagerConfigStatus',ok?'Setting applied: '+(p.extra||'pager frequencies')+'. Radio accepted the change.':'Radio rejected pager settings. Release PTT; wait until the current page finishes. Firmware 6.10.0 is required.',ok?'ok':'bad');}
+  else if(p.kind==='V'){settingFeedback('micStatus',ok?'Setting applied: microphone level '+p.extra+'.':'Mic level rejected. Firmware 6.9.3 required; release PTT first.',ok?'ok':'bad');}
+  else if(p.kind==='I'){
+    settingFeedback('hamStatus',ok?'Setting applied: '+(p.extra||'APRS identity')+'.'+(pagerActive?' Leave paging and keep the radio on for six seconds to save.':''):'Radio rejected identity. Firmware 6.9.2 or newer is required.',ok?'ok':'bad');
+  }
+  else if(p.kind==='Z'){
+    settingFeedback('tzStatus',ok?'Setting applied: '+(p.extra||'timezone')+'.'+(pagerActive?' Leave paging and keep the radio on for six seconds to save.':''):'Radio rejected timezone. Firmware 6.9.2 or newer is required.',ok?'ok':'bad');
+  }
+  else if (p.kind === 'T') {
     p.extra.state = ok ? 'sent' : 'failed';
     if (!ok) toast("The radio couldn't send here (no transmit on this frequency, or it is busy)", 'bad');
     saveMsgs(); drawMsgs();
@@ -665,12 +845,15 @@ function status(f) {                             // S;hz;name;bars;open;tx;batte
     hz: +f[1] || 0, name: f[2] || '', bars: +f[3] || 0, open: f[4] === '1', tx: f[5] === '1', bat: +f[6] || 0, gps: f[7] || '',
     mode: f[8] || '', chan: +(f[9] || 0), lvl: f[10] !== undefined && f[10] !== '' ? +f[10] : null,
     sql: f[11] !== undefined && f[11] !== '' ? +f[11] : null, scan: f[12] === '1', dual: f[13] === '1',
-    screen: f[14] !== undefined && f[14] !== '' ? +f[14] : null
+    screen: f[14] !== undefined && f[14] !== '' ? +f[14] : null,
+    zone: f[15] !== undefined && f[15] !== '' ? +f[15] : null, zoneChan: f[16] ? +f[16] : null
   };
   if (!s.mode) s.mode = s.name === 'FM radio' ? 'F' : '';
   if (s.lvl === null) s.lvl = s.bars <= 9 ? (s.bars ? 26 + 12 * s.bars : 0) : 134 + 20 * (s.bars - 9);
+  if(s.mode==='F') s.lvl=s.bars<=9?(s.bars?26+12*s.bars:0):134+20*(s.bars-9);
+  if(!st || st.mode!==s.mode){G.face=null;G.drawn='';hist.length=0;peak=0;}
   st = s;
-  target = s.mode === 'F' ? 0 : s.lvl;
+  target = s.lvl;
   hist.push({ v: target, open: s.open, tx: s.tx });
   if (hist.length > 120) hist.shift();
   drawStatus();
@@ -678,6 +861,7 @@ function status(f) {                             // S;hz;name;bars;open;tx;batte
 }
 
 function drawStatus() {
+  drawVirtualDisplay();
   const s = st;
   if (!s || !linked) {
     $('rxtag').className = 'tag'; $('rxtag').textContent = linked ? 'Standby' : 'Offline';
@@ -688,7 +872,7 @@ function drawStatus() {
   $('freq').textContent = fm ? (s.hz / 1e6).toFixed(1) : mhz(s.hz);
   $('chname').textContent = s.name || 'VFO';
   const c = s.chan ? chans.find(x => x.idx === s.chan - 1) : null;
-  $('modetag').textContent = fm ? 'FM radio' : s.mode === 'C' ? 'CH ' + (c ? c.num : s.chan) : s.mode === 'V' ? 'VFO' : '—';
+  $('modetag').textContent = fm ? 'FM radio' : s.mode === 'C' ? 'CH ' + (s.zoneChan || (c ? c.num : s.chan)) : s.mode === 'V' ? 'VFO' : '—';
   $('modetag').className = 'tag ' + (s.mode === 'C' ? 'blue' : '');
   if (linked) {
     $('rxtag').textContent = s.tx ? 'Transmitting' : (s.open && !fm) ? 'Receiving' : fm ? 'Broadcast FM' : 'Standby';
@@ -697,8 +881,8 @@ function drawStatus() {
   $('scantag').classList.toggle('hide', !s.scan);
   $('dualtag').classList.toggle('hide', !s.dual);
   $('sqltag').textContent = s.sql === null ? 'SQL —' : s.sql ? 'SQL ' + s.sql : 'SQL open';
-  $('sunits').textContent = fm ? '—' : sText(target);
-  $('dbm').textContent = fm ? 'FM broadcast' : dBm(target) + ' dBm';
+  $('sunits').textContent = fm ? s.bars + '/12' : sText(target);
+  $('dbm').textContent = fm ? 'FM signal (relative)' : dBm(target) + ' dBm';
   $('battfill').style.width = Math.max(0, Math.min(100, s.bat)) + '%';
   $('battfill').style.background = s.bat <= 20 ? 'var(--red)' : s.bat <= 40 ? 'var(--orange)' : 'var(--green)';
   $('battext').textContent = s.bat + '%';
@@ -714,6 +898,7 @@ function drawStatus() {
   }
   $('scrname').textContent = s.screen === null ? 'needs firmware 6.0' : (SCREENS[s.screen] || 'Screen ' + s.screen);
   $('msgsub').textContent = fm ? 'Texts work on radio frequencies, not FM broadcast' : 'Texts on ' + mhz(s.hz) + ' MHz' + (s.name && s.name !== 'VFO' ? ' · ' + s.name : '');
+  drawPagerHeader();
   $('star').classList.toggle('on', favs.some(x => x.hz === s.hz));
   for (const el of document.querySelectorAll('.chip')) el.classList.toggle('active', +el.dataset.hz === s.hz);
   for (const el of document.querySelectorAll('.ch')) el.classList.toggle('active', +el.dataset.idx === s.chan - 1);
@@ -744,8 +929,9 @@ function makeFace() {
   x.beginPath(); x.arc(cx, cy, R, -ang(26), -ang(134)); x.stroke();
   x.strokeStyle = '#ff453a';
   x.beginPath(); x.arc(cx, cy, R, -ang(134), -ang(254)); x.stroke();
-  const labels = { 38: '1', 62: '3', 86: '5', 110: '7', 134: '9', 174: '+20', 214: '+40', 254: '+60' };
-  for (let v = 38; v <= 254; v += v < 134 ? 12 : 20) {
+  const fm=st&&st.mode==='F';
+  const labels = fm ? {26:'0',62:'3',98:'6',134:'9',194:'12'} : { 38: '1', 62: '3', 86: '5', 110: '7', 134: '9', 174: '+20', 214: '+40', 254: '+60' };
+  for (let v = fm?26:38; v <= 254; v += v < 134 ? 12 : 20) {
     const a = ang(v), big = labels[v] !== undefined, [x0, y0] = P(a, R - (big ? 14 : 8)), [x1, y1] = P(a, R - 1);
     x.lineWidth = big ? 2.5 : 1.5; x.strokeStyle = v > 134 ? '#ff453a' : 'rgba(255,255,255,.8)';
     x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
@@ -758,7 +944,7 @@ function makeFace() {
     }
   }
   x.fillStyle = '#636366'; x.font = '600 10px -apple-system, "Segoe UI", system-ui, sans-serif'; x.textAlign = 'center';
-  x.fillText('S UNITS', cx, cy - R * 0.42);
+  x.fillText(fm?'FM SIGNAL / 12':'S UNITS', cx, cy - R * 0.42);
   return c;
 }
 function drawGauge(force) {
@@ -805,7 +991,7 @@ function drawSpark() {
   x.lineTo(w, h); x.closePath(); x.fillStyle = g; x.fill();
   x.beginPath(); hist.forEach((p, i) => (i ? x.lineTo : x.moveTo).call(x, x0 + i * (w / (n - 1)), y(p.v)));
   x.strokeStyle = '#0a84ff'; x.lineWidth = 1.6; x.stroke();
-  $('sparknow').textContent = st ? 'now ' + dBm(hist[hist.length - 1].v) + ' dBm' : '';
+  $('sparknow').textContent = st ? (st.mode==='F'?'now '+st.bars+'/12':'now ' + dBm(hist[hist.length - 1].v) + ' dBm') : '';
 }
 function resize() {
   const g = sizeCanvas($('gauge')); G.w = g.w; G.h = g.h; G.dpr = g.dpr; G.face = null; drawGauge(true);
@@ -816,7 +1002,7 @@ function frame() {
   const now = performance.now();
   if (target >= peak) { peak = target; peakT = now; }
   else if (now - peakT > 2000) peak = Math.max(target, peak - 0.6);
-  if (st) $('peaktxt').textContent = 'peak ' + sText(peak);
+  if (st) $('peaktxt').textContent = st.mode==='F'?'FM relative signal':'peak ' + sText(peak);
   drawGauge(false);
   requestAnimationFrame(frame);
 }
@@ -849,7 +1035,7 @@ function starNow() {
 }
 
 // ---------------------------------------------------------------- messages
-function saveMsgs() { store.set('msgs', msgs.slice(-200).map(m => ({ side: m.side, text: m.text, t: m.t, state: m.state }))); }
+function saveMsgs() { msgs=msgs.slice(-200); store.set('msgs', msgs.map(m => ({ side: m.side, text: m.text, t: m.t, state: m.state, pager: m.pager }))); }
 function fmtWhen(t) {
   const d = new Date(t), now = new Date(), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   if (d.toDateString() === now.toDateString()) return 'Today ' + time;
@@ -860,7 +1046,7 @@ function fmtWhen(t) {
 function drawMsgs() {
   const c = $('chat'); c.innerHTML = '';
   if (!msgs.length) {
-    c.innerHTML = '<div class="empty"><big>💬</big>Texts sent and heard on the radio\'s frequency show up here, both sides, like iMessage.</div>';
+    c.innerHTML = '<div class="empty">Decoded pager messages and received radio texts appear here.</div>';
     return;
   }
   let prev = 0;
@@ -871,6 +1057,12 @@ function drawMsgs() {
     const row = document.createElement('div'), b = document.createElement('div');
     row.className = 'row ' + m.side + (m.state === 'failed' ? ' failed' : '');
     b.className = 'bubble'; b.textContent = m.text; b.title = new Date(m.t).toLocaleString();
+    if (m.pager) {
+      row.classList.add('pager');
+      const label = document.createElement('div'); label.className = 'pagerlabel';
+      label.textContent = (pagerAliases[String(m.pager.capcode)] || m.pager.alias || 'Unknown capcode') + ' | RIC ' + m.pager.capcode + ' | ' + mhz(m.pager.hz) + ' MHz | POCSAG';
+      row.appendChild(label);
+    }
     row.appendChild(b); c.appendChild(row);
     if (m.side === 'out' && (m === lastOut || m.state === 'failed')) {
       const cap = document.createElement('div');
@@ -882,6 +1074,7 @@ function drawMsgs() {
   c.scrollTop = c.scrollHeight;
 }
 function sendMsg() {
+  if (pagerActive) { toast("Paging is receive only"); return; }
   const t = $('msgin').value.trim().replace(/[^\x20-\x7e]/g, '?');
   if (!t) return;
   if (!linked) { toast('Connect to the radio first', 'bad'); return; }
@@ -891,8 +1084,8 @@ function sendMsg() {
   if (cmd('T' + t, 'T', m)) { $('msgin').value = ''; count(); }
   saveMsgs(); drawMsgs();
 }
-function msgIn(text) {
-  msgs.push({ side: 'in', text, t: Date.now() });
+function msgIn(text, pager) {
+  msgs.push({ side: 'in', text, t: Date.now(), ...(pager ? { pager } : {}) });
   saveMsgs(); drawMsgs(); chime();
   if (document.body.dataset.pane !== 'msgs' && getComputedStyle($('tabbar')).display !== 'none') document.querySelector('#tabbar [data-pane=msgs]').classList.add('dot');
   if (document.hidden) { unread++; document.title = '(' + unread + ') UV-32 Link'; }
@@ -951,7 +1144,7 @@ function press(k) {
 }
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
   if (e.ctrlKey || e.metaKey || e.altKey || !$('help').classList.contains('hide')) return;
   if (t && t.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
   const map = { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', Escape: 'back', Backspace: 'back', '[': 'p1', ']': 'p2', '*': '*', '#': '#' };
@@ -1007,11 +1200,12 @@ function crc16x(b) {                             // the flash page's own check (
   for (let i = 0; i < b.length; i++) { c ^= b[i] << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
   return c;
 }
-function verIn(img) {                            // "UV-32 fw 6.3" inside the program
-  const t = String.fromCharCode.apply(null, img.subarray(0, Math.min(img.length, 200000)));
-  const m = t.match(/UV-32 fw (\d+\.\d+)/);
-  return m ? m[1] : '';
+function verIn(img) {                            // AU and upstream firmware signatures
+  const t=new TextDecoder('latin1').decode(img);
+  const m=t.match(/UV-?32 fw (\d+\.\d+(?:\.\d+)?)(?=[^0-9.]|$)/);
+  return m?m[1]:'';
 }
+
 function updUI(msg, bad) {
   if (msg !== undefined) { $('updstate').textContent = msg; $('updstate').className = 'updstate' + (bad ? ' bad' : ''); }
   $('updradio').textContent = linked ? (ota.radioVer ? 'firmware ' + ota.radioVer : 'connected') : 'not connected';
@@ -1028,10 +1222,16 @@ async function updPick(f) {
     if (/\.bin$/i.test(f.name)) img = buf;
     else {
       const text = new TextDecoder().decode(buf);
-      const m = text.match(/const PROGRAM = \{ b64: "([A-Za-z0-9+\/=]+)", len: (\d+), crc: 0x([0-9A-Fa-f]{4})/);
-      if (!m) throw new Error('There is no radio firmware inside that file.');
-      img = Uint8Array.from(atob(m[1]), ch => ch.charCodeAt(0));
-      if (img.length !== +m[2] || crc16x(img) !== parseInt(m[3], 16)) throw new Error('The firmware inside that file is damaged.');
+      const match=text.match(/const PROGRAM = (\{[\s\S]*?\});/);
+      if(!match) throw new Error('There is no radio firmware inside that file.');
+      let program;
+      try {program=JSON.parse(match[1]);} catch (_) {
+        const m=match[1].match(/b64:\s*"([A-Za-z0-9+\/=]+)",\s*len:\s*(\d+),\s*crc:\s*0x([0-9A-Fa-f]{4})/);
+        if(!m) throw new Error('Unrecognised firmware package.');
+        program={b64:m[1],len:+m[2],crc:parseInt(m[3],16)};
+      }
+      img=Uint8Array.from(atob(program.b64),ch=>ch.charCodeAt(0));
+      if(img.length!==program.len||crc16x(img)!==program.crc)throw new Error('The firmware inside that file is damaged.');
     }
     const sp = (img[0] | img[1] << 8 | img[2] << 16 | img[3] << 24) >>> 0;
     const ver = verIn(img);
@@ -1046,7 +1246,7 @@ function updStart() {
   if (!ota.img) return;
   if (!linked || !heardHello) { updUI('Connect to the radio first (and wait until it answers).', true); return; }
   if (st && st.bat && st.bat < 30) { updUI('The radio battery is at ' + st.bat + '%: charge it above 30% first.', true); return; }
-  if (ota.radioVer && parseFloat(ota.radioVer) < 6.3) { updUI('The radio has firmware ' + ota.radioVer + ': put 6.3 on it once with the cable, then updates can go over Bluetooth.', true); return; }
+  if (ota.radioVer && ota.radioVer.localeCompare('6.3',undefined,{numeric:true})<0) { updUI('The radio has firmware ' + ota.radioVer + ': put 6.3 on it once with the cable, then updates can go over Bluetooth.', true); return; }
   if (Date.now() - ota.armed > 4000) { ota.armed = Date.now(); updUI(); setTimeout(() => updUI(), 4100); return; }
   ota.armed = 0; ota.state = 'starting'; ota.last = -1; ota.t0 = Date.now();
   clearTimeout(probeT);
@@ -1147,6 +1347,13 @@ $('chq').oninput = drawChans;
 $('updinput').onchange = e => { if (e.target.files[0]) updPick(e.target.files[0]); e.target.value = ''; };
 $('updgo').onclick = updStart;
 $('chreload').onclick = () => { if (!linked) toast('Connect to the radio first'); else { chLoading = false; loadChannels(); } };
+$('pagermonitor').onclick = () => {
+  if (pagerTimer) { clearInterval(pagerTimer); pagerTimer = null; $('pagermonitor').textContent = 'Start pager monitor'; return; }
+  if (!linked) { toast('Connect to the radio first'); return; }
+  $('pagerstatus').textContent = 'Waiting for pager diagnostics…';
+  const ask = () => { if (linked && ota.state !== 'running' && ota.state !== 'starting') {send('P', true);send('J'+pagerHistoryCursor,true);} };
+  ask(); pagerTimer = setInterval(ask, 500); $('pagermonitor').textContent = 'Stop pager monitor';
+};
 $('sendraw').onclick = () => { const v = $('raw').value.trim(); if (v) { send(v); $('raw').value = ''; } };
 $('raw').onkeydown = e => { if (e.key === 'Enter') $('sendraw').click(); };
 for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('click', () => press(b.dataset.key));
@@ -1154,6 +1361,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 for (const b of document.querySelectorAll('#seg button')) b.onclick = () => {
   for (const x of document.querySelectorAll('#seg button')) x.classList.toggle('on', x === b);
   for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab);
+  if(b.dataset.tab==='settings'&&linked&&ota.radioVer){if(ota.radioVer.localeCompare('6.9.4',undefined,{numeric:true})>=0)$('pagerRead').click();if(ota.radioVer.localeCompare('6.10.0',undefined,{numeric:true})>=0)$('radioDiagRead').click();}
   if (b.dataset.tab === 'chans' && linked && !chans.length && !chLoading) loadChannels();
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { unread = 0; document.title = 'UV-32 Link'; } });
@@ -1170,6 +1378,260 @@ $('bell').classList.toggle('on', notifyOn);
 setConn('', 'Not connected');
 drawFavs(); drawMsgs(); drawChans(); refresh(); updUI(); resize(); requestAnimationFrame(frame);
 remembered();
+
+// ---- Link satellite preparation (same model and format as the cable flasher) ----
+const SAT_PASSES=120;
+// A small orbit model: the ellipse from the element set, turned at the rates the Earth's bulge causes.
+// Good to some tens of seconds for a week or so, which is enough to know when to listen and where to point.
+const MU = 398600.4418, RE = 6378.137, J2 = 1.08262668e-3, TAU = 2 * Math.PI, D2R = Math.PI / 180;
+
+function parseTle(l1, l2) {
+  const yy = parseInt(l1.slice(18, 20), 10), day = parseFloat(l1.slice(20, 32));
+  const year = yy < 57 ? 2000 + yy : 1900 + yy;
+  const epoch = Date.UTC(year, 0, 1) / 1000 + (day - 1) * 86400;
+  const ndot2 = parseFloat(l1.slice(33, 43)) * TAU / 86400 / 86400;         // rad/s^2 (already halved)
+  const inc = parseFloat(l2.slice(8, 16)) * D2R, raan = parseFloat(l2.slice(17, 25)) * D2R;
+  const ecc = parseFloat("0." + l2.slice(26, 33).trim()), argp = parseFloat(l2.slice(34, 42)) * D2R;
+  const m0 = parseFloat(l2.slice(43, 51)) * D2R, n = parseFloat(l2.slice(52, 63)) * TAU / 86400;   // rad/s
+  if (![epoch, inc, raan, ecc, argp, m0, n].every(isFinite) || n <= 0) throw new Error("That element set could not be read.");
+  // the element set's mean motion -> the ellipse's size (as SGP4 does at the start)
+  const k2 = J2 * RE * RE / 2, ci = Math.cos(inc), x = (3 * ci * ci - 1) / Math.pow(1 - ecc * ecc, 1.5);
+  const a1 = Math.cbrt(MU / (n * n)), d1 = 1.5 * k2 * x / (a1 * a1);
+  const a0 = a1 * (1 - d1 / 3 - d1 * d1 - 134 / 81 * d1 * d1 * d1), d0 = 1.5 * k2 * x / (a0 * a0);
+  const nb = n / (1 + d0), a = a0 / (1 - d0), p = a * (1 - ecc * ecc), k = 1.5 * J2 * (RE / p) * (RE / p) * nb;
+  return { epoch, ndot2, inc, raan, ecc, argp, m0, n, a,
+           raanDot: -k * ci, argpDot: k * (2 - 2.5 * Math.sin(inc) * Math.sin(inc)), norad: parseInt(l2.slice(2, 7), 10) };
+}
+function gmst(unix) {                       // radians
+  const d = unix / 86400 + 2440587.5 - 2451545.0;
+  return (((280.46061837 + 360.98564736629 * d) % 360 + 360) % 360) * D2R;
+}
+function satEcef(s, unix) {                 // km, Earth-fixed
+  const dt = unix - s.epoch;
+  let M = s.m0 + s.n * dt + s.ndot2 * dt * dt, E;
+  M = ((M % TAU) + TAU) % TAU; E = M;
+  for (let i = 0; i < 8; i++) E -= (E - s.ecc * Math.sin(E) - M) / (1 - s.ecc * Math.cos(E));
+  const nu = 2 * Math.atan2(Math.sqrt(1 + s.ecc) * Math.sin(E / 2), Math.sqrt(1 - s.ecc) * Math.cos(E / 2));
+  const r = s.a * (1 - s.ecc * Math.cos(E)), u = s.argp + s.argpDot * dt + nu, O = s.raan + s.raanDot * dt;
+  const cu = Math.cos(u), su = Math.sin(u), cO = Math.cos(O), sO = Math.sin(O), ci = Math.cos(s.inc), si = Math.sin(s.inc);
+  const x = r * (cO * cu - sO * su * ci), y = r * (sO * cu + cO * su * ci), z = r * su * si, g = gmst(unix);
+  return [x * Math.cos(g) + y * Math.sin(g), -x * Math.sin(g) + y * Math.cos(g), z];
+}
+function observer(latDeg, lonDeg, altM) {
+  const lat = latDeg * D2R, lon = lonDeg * D2R, f = 1 / 298.257223563, e2 = f * (2 - f), h = (altM || 0) / 1000;
+  const N = RE / Math.sqrt(1 - e2 * Math.sin(lat) * Math.sin(lat));
+  return { lat, lon, p: [(N + h) * Math.cos(lat) * Math.cos(lon), (N + h) * Math.cos(lat) * Math.sin(lon), (N * (1 - e2) + h) * Math.sin(lat)] };
+}
+function look(s, ob, unix) {                // { az, el } in degrees, range in km
+  const q = satEcef(s, unix), dx = q[0] - ob.p[0], dy = q[1] - ob.p[1], dz = q[2] - ob.p[2];
+  const sl = Math.sin(ob.lat), cl = Math.cos(ob.lat), so = Math.sin(ob.lon), co = Math.cos(ob.lon);
+  const e = -so * dx + co * dy, n = -sl * co * dx - sl * so * dy + cl * dz, up = cl * co * dx + cl * so * dy + sl * dz;
+  const range = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  return { az: ((Math.atan2(e, n) / D2R) + 360) % 360, el: Math.asin(up / range) / D2R, range };
+}
+function findPasses(s, ob, from, days, minEl) {
+  const out = [], end = from + days * 86400, el = t => look(s, ob, t).el;
+  const cross = (a, b) => { for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if ((el(a) > 0) === (el(m) > 0)) a = m; else b = m; } return (a + b) / 2; };
+  let prev = el(from), rise = prev > 0 ? from : null;
+  for (let t = from + 20; t <= end; t += 20) {
+    const e = el(t);
+    if (prev <= 0 && e > 0) rise = cross(t - 20, t);
+    else if (prev > 0 && e <= 0 && rise !== null) {
+      const set = cross(t - 20, t), dur = set - rise, p = { t: Math.round(rise), dur: Math.round(dur), az: [], el: [], rr: [], maxEl: 0 };
+      for (let i = 0; i < 9; i++) {
+        const ts = rise + dur * i / 8, l = look(s, ob, ts);
+        p.az.push(l.az); p.el.push(Math.max(0, l.el));
+        p.rr.push((look(s, ob, ts + 0.5).range - look(s, ob, ts - 0.5).range) * 1000);      // m/s
+      }
+      for (let ts = rise; ts <= set; ts += 5) p.maxEl = Math.max(p.maxEl, el(ts));
+      if (p.maxEl >= minEl && dur >= 60 && dur < 65000) out.push(p);
+      rise = null;
+    }
+    prev = e;
+  }
+  return out;
+}
+// sats: [{ name, down (MHz), tle: [line1, line2] }]
+function buildSatTable(sats, latDeg, lonDeg, fromUnix, days, minEl) {
+  const ob = observer(latDeg, lonDeg, 0), all = [];
+  sats.slice(0, 8).forEach((s, i) => { for (const p of findPasses(parseTle(s.tle[0], s.tle[1]), ob, fromUnix, days, minEl)) all.push(Object.assign(p, { sat: i })); });
+  all.sort((a, b) => a.t - b.t);
+  const passes = all.slice(0, SAT_PASSES), out = new Uint8Array(112 + SAT_PASSES * 36), dv = new DataView(out.buffer);
+  out.set([0x53, 0x41, 0x54, 0x50]);      // "SATP"
+  dv.setUint32(4, Math.round(fromUnix), true); dv.setUint32(8, passes.length, true); dv.setUint32(12, Math.min(8, sats.length), true);
+  sats.slice(0, 8).forEach((s, i) => {
+    const o = 16 + i * 12, name = String(s.name).replace(/[^\x20-\x7e]/g, "?").slice(0, 7);
+    for (let j = 0; j < name.length; j++) out[o + j] = name.charCodeAt(j);
+    dv.setUint32(o + 8, Math.round(s.down * 100000), true);
+  });
+  passes.forEach((p, i) => {
+    const o = 112 + i * 36;
+    dv.setUint32(o, p.t, true); dv.setUint16(o + 4, p.dur, true); out[o + 6] = p.sat; out[o + 7] = Math.min(90, Math.round(p.maxEl));
+    for (let j = 0; j < 9; j++) {
+      out[o + 8 + j] = Math.round(p.az[j] / 2) % 180;
+      out[o + 17 + j] = Math.min(90, Math.round(p.el[j]));
+      dv.setInt8(o + 26 + j, Math.max(-127, Math.min(127, Math.round(p.rr[j] / 60))));
+    }
+  });
+  return { bytes: out, passes, last: passes.length ? passes[passes.length - 1].t : 0 };
+}
+function parseTleText(text) {               // "name / line 1 / line 2" blocks or bare pairs -> { norad: [l1, l2] }
+  const lines = text.split(/\r?\n/).map(l => l.trimEnd()).filter(l => l), out = {};
+  for (let i = 0; i + 1 < lines.length; i++)
+    if (lines[i].startsWith("1 ") && lines[i + 1].startsWith("2 ")) out[parseInt(lines[i + 1].slice(2, 7), 10)] = [lines[i], lines[i + 1]];
+  return out;
+}
+
+function patchLinkSatImage(image,table) {
+  let at=-1;
+  for(let i=0;i+4<=image.length;i+=4) if(image[i]===83&&image[i+1]===65&&image[i+2]===84&&image[i+3]===80) {
+    if(at>=0)throw new Error('Multiple satellite tables in firmware.');at=i;
+  }
+  if(at<0||table.length!==4432||at+table.length>image.length)throw new Error('No compatible satellite table in firmware.');
+  const result=image.slice();result.set(table,at);return result;
+}
+function settingFeedback(id,message,state) {
+  set(id,message);$(id).dataset.state=state;
+  const notice=$('settingsNotice');if(notice){notice.textContent=message;notice.dataset.state=state;}
+  const button=$({tzStatus:'tzApply',hamStatus:'hamApply',micStatus:'micApply',pagerConfigStatus:'pagerApply',rxAudioStatus:'rxAudioApply',radioDiagStatus:'radioDiagRead'}[id]);
+  if(button)button.textContent=state==='ok'?'Applied':state==='pending'?'Applying...':state==='bad'?'Try again':button.textContent;
+  if(state==='ok'||state==='bad')toast(message,state==='bad'?'bad':'');
+}
+function confirmSettingReadback(kind,value) {
+  const i=pend.findIndex(p=>p.kind===kind&&p.line===kind+value);
+  if(i>=0)pend.splice(i,1);
+}
+function timezoneConfirmed(line) {
+  if(!/^z;\d{1,2}$/.test(line))return;
+  const encoded=Number(line.slice(2));if(encoded>26)return;
+  confirmSettingReadback('Z',encoded);
+  const offset=encoded-12,zone=$('radioTimezone').value;
+  if(ianaRadioOffset(zone)!==encoded){settingFeedback('tzStatus','Radio reports UTC'+(offset>=0?'+':'')+offset+'; it does not match '+zone+'. Apply timezone again.','bad');return;}
+  settingFeedback('tzStatus','Setting applied: '+zone+' (UTC'+(offset>=0?'+':'')+offset+'). Radio confirmed.'+(pagerActive?' Leave paging and keep the radio on for six seconds to save.':''),'ok');
+}
+function applyRadioTimezone(value) {
+  const n=Number(value);
+  if(!Number.isInteger(n)||n<0||n>26){toast('Only whole-hour UTC offsets from -12 to +14 are supported.','bad');return;}
+  if(cmd('Z'+n,'Z',$('radioTimezone').value))settingFeedback('tzStatus','Applying timezone; waiting for the radio...','pending');
+}
+function pagerConfigConfirmed(line) {
+  const m=line.match(/^q;(\d+)(?:;(\d+);([01]);([01]))?$/);if(!m)return;
+  const hz=Number(m[1]);
+  if(!Number.isInteger(hz)||hz%10||!((hz>=136e6&&hz<=174e6)||(hz>=400e6&&hz<=480e6)))return;
+  const i=pend.findIndex(p=>p.kind==='Q');if(i>=0)pend.splice(i,1);
+  if(document.activeElement!==$('pagerFreq1'))$('pagerFreq1').value=String(hz/1e6);
+  settingFeedback('pagerConfigStatus','Radio confirmed: '+(hz/1e6)+' MHz.'+(m[3]==='1'?' Older firmware still has dual scan enabled; Apply disables it.':' Single-frequency reception.')+' Resets on power-off.','ok');
+}
+function applyPagerConfig() {
+  const s=$('pagerFreq1').value.trim(),hz=/^\d{3}(?:\.\d{1,6})?$/.test(s)?Math.round(Number(s)*1e6):NaN;
+  if(!Number.isInteger(hz)||hz%10||!((hz>=136e6&&hz<=174e6)||(hz>=400e6&&hz<=480e6))){settingFeedback('pagerConfigStatus','Enter 136–174 or 400–480 MHz, in 10 Hz steps.','bad');return;}
+  const older=ota.radioVer&&ota.radioVer.localeCompare('6.10.0',undefined,{numeric:true})<0;
+  if(cmd('Q'+hz+(older?','+hz+',0':''),'Q',(hz/1e6)+' MHz; single frequency'))settingFeedback('pagerConfigStatus','Applying pager frequency; waiting for radio readback...','pending');
+}
+$('pagerApply').onclick=applyPagerConfig;
+$('pagerRead').onclick=()=>{if(cmd('Q','Q'))set('pagerConfigStatus','Reading pager settings from radio...');else settingFeedback('pagerConfigStatus','Connect to the radio first.','bad');};
+function radioDiagnostics(line) {
+  const p=line.split(';');
+  if(p.length!==10||!p.slice(1,6).every(x=>/^[0-9a-f]{4}$/i.test(x))||!p.slice(6).every(x=>/^\d+$/.test(x)))return;
+  const i=pend.findIndex(x=>x.kind==='D');if(i>=0)pend.splice(i,1);
+  const id=p[1].toUpperCase(),known=id==='4819'||id==='4829';
+  const text='Chip register 00: 0x'+id+(known?'':' (unrecognized)')+'\nActive setup: '+(p[6]==='1'?'4819 / FD6818-family':'4829 / legacy')+'\nGain 10: '+p[2]+' | Mode 30: '+p[3]+'\nAGC 7E: '+p[4]+' | Audio 48: '+p[5]+'\nRecoveries: '+p[7]+' | Squelch: '+(p[9]==='1'?'Classic':'Factory');
+  set('radioDiagStatus',text);$('radioDiagStatus').dataset.state=known?'ok':'bad';
+  if(document.activeElement!==$('rxAudio'))$('rxAudio').value=p[8];
+}
+$('radioDiagRead').onclick=()=>{if(cmd('D','D'))set('radioDiagStatus','Reading chip ID and RF registers...');};
+$('rxAudioApply').onclick=()=>{const n=Number($('rxAudio').value);if(Number.isInteger(n)&&n>=0&&n<=2&&cmd('L'+n,'L'))settingFeedback('rxAudioStatus','Applying receive audio...','pending');};
+function applyMicGain(value) {
+  const n=Number(value);
+  if(!Number.isInteger(n)||n<0||n>31){settingFeedback('micStatus','Enter a microphone level from 0 to 31.','bad');return;}
+  if(cmd('V'+n,'V',n))settingFeedback('micStatus','Applying mic level; waiting for radio...','pending');
+}
+$('micApply').onclick=()=>applyMicGain($('micGain').value);
+$('micReset').onclick=()=>{$('micGain').value=18;applyMicGain(18);};
+$('hamApply').onclick=()=>{
+  const call=$('hamCall').value.trim().toUpperCase(),ssid=Number($('hamSsid').value);
+  if(!/^[A-Z0-9]{1,6}$/.test(call)||!Number.isInteger(ssid)||ssid<0||ssid>15){set('hamStatus','Enter a 1-6 character callsign and SSID 0-15.');return;}
+  if(cmd('I'+call+','+ssid,'I',call+'-'+ssid))settingFeedback('hamStatus','Applying '+call+'-'+ssid+'; waiting for the radio...','pending');
+};
+function ianaRadioOffset(zone,now=new Date()) {
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);
+  const p=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,+x.value]));
+  return 12+(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(now.getTime()/1000)*1000)/3600000;
+}
+let lastIanaOffset=null,radioIanaZone=localStorage.getItem('radioIanaZone')||'';
+function chooseIanaZone(zone) {
+  const select=$('radioTimezone');
+  if(!Array.from(select.options).some(o=>o.value===zone)){const o=document.createElement('option');o.value=zone;o.textContent=zone;select.append(o);}
+  select.value=zone;
+}
+if(radioIanaZone)chooseIanaZone(radioIanaZone);
+function syncIanaZone(zone) {
+  try {
+    const offset=ianaRadioOffset(zone);
+    if(!Number.isInteger(offset)||offset<0||offset>26){set('tzStatus',zone+' uses an offset this firmware cannot represent (whole hours only).');return;}
+    if(!linked){set('tzStatus','Connect to the radio first.');return;}
+    radioIanaZone=zone;localStorage.setItem('radioIanaZone',zone);chooseIanaZone(zone);
+    applyRadioTimezone(offset);lastIanaOffset=offset;
+  }catch(e){set('tzStatus',e.message);}
+}
+$('tzApply').onclick=()=>syncIanaZone($('radioTimezone').value);
+$('tzComputer').onclick=()=>syncIanaZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+setInterval(()=>{
+  if(!linked){lastIanaOffset=null;return;}
+  if(!radioIanaZone||!ota.radioVer||ota.radioVer.localeCompare('6.9.2',undefined,{numeric:true})<0||ota.state==='running'||ota.state==='starting')return;
+  try {if(ianaRadioOffset(radioIanaZone)!==lastIanaOffset)syncIanaZone(radioIanaZone);}catch(_){}
+},60000);
+function setSatelliteLocation(lat,lon,source) {
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new Error('Invalid location coordinates.');
+  $('linkSatLat').value=lat.toFixed(5);$('linkSatLon').value=lon.toFixed(5);
+  set('linkSatStatus',source+' applied: '+lat.toFixed(5)+', '+lon.toFixed(5)+'. Now prepare satellite passes.');
+}
+$('linkSatRadio').onclick=()=>{
+  try {
+    if(!linked||!st||!/^[-]?\d+,[-]?\d+$/.test(st.gps||''))throw new Error('Radio has no current GPS fix. Enable GPS and wait for a fix, or enter coordinates manually.');
+    const [lat,lon]=st.gps.split(',').map(n=>Number(n)/1e5);setSatelliteLocation(lat,lon,'Radio GPS');
+  }catch(e){set('linkSatStatus',e.message);}
+};
+$('linkSatLocate').onclick=()=>{
+  const button=$('linkSatLocate');
+  if(!navigator.geolocation){set('linkSatStatus','PC location is unavailable in this browser. Enter coordinates manually or use radio GPS.');return;}
+  button.disabled=true;button.textContent='Locating...';
+  set('linkSatStatus','Requesting PC location. Allow the browser location prompt; Windows Location services may need to be enabled.');
+  let finished=false;
+  const finish=()=>{finished=true;button.disabled=false;button.textContent='Use PC location';};
+  const timeout=setTimeout(()=>{if(!finished){finish();set('linkSatStatus','PC location timed out. Check browser permission and Windows Location services, or enter coordinates manually / use radio GPS.');}},16000);
+  navigator.geolocation.getCurrentPosition(p=>{
+    if(finished)return;clearTimeout(timeout);finish();
+    try{setSatelliteLocation(p.coords.latitude,p.coords.longitude,'PC location');}catch(e){set('linkSatStatus',e.message);}
+  },e=>{
+    if(finished)return;clearTimeout(timeout);finish();
+    const reason=e.code===1?'Location permission was denied.':e.code===2?'Windows/browser could not determine a location.':'PC location timed out.';
+    set('linkSatStatus',reason+' Enter coordinates manually or use radio GPS.');
+  },{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+};
+$('linkSatBuild').onclick=async()=>{
+  try {
+    if(!ota.img||ota.state==='running'||ota.state==='starting')throw new Error('Choose a firmware file first; wait for any update to finish.');
+    const original=ota.img;
+    const latText=$('linkSatLat').value.trim(),lonText=$('linkSatLon').value.trim(),lat=Number(latText),lon=Number(lonText);
+    if(!latText||!lonText||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)throw new Error('Enter valid latitude and longitude.');
+    const want=$('linkSatList').value.trim().split(/\r?\n/).filter(x=>x.trim()).map(l=>l.split(',').map(x=>x.trim()));
+    if(!want.length||want.length>8||want.some(p=>p.length!==3||!/^\d+$/.test(p[0])||!p[1]||!Number.isFinite(+p[2])||+p[2]<18||+p[2]>999))throw new Error('Enter up to eight satellites: catalogue number, name, receive MHz.');
+    let sets=parseTleText($('linkSatTle').value);
+    set('linkSatStatus','Getting orbit data and calculating passes...');
+    for(const p of want)if(!sets[+p[0]]) {
+      try {const r=await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR='+Number(p[0])+'&FORMAT=TLE',{signal:AbortSignal.timeout(12000)});if(r.ok)Object.assign(sets,parseTleText(await r.text()));}catch(_){}
+    }
+    if(want.some(p=>!sets[+p[0]]))throw new Error('Orbit download failed for a satellite; paste its current TLE and retry.');
+    if(want.some(p=>Math.abs(Date.now()/1000-parseTle(...sets[+p[0]]).epoch)>14*86400))throw new Error('Orbit data is more than 14 days from today; get current TLE data.');
+    const table=buildSatTable(want.map(p=>({name:p[1],down:+p[2],tle:sets[+p[0]]})),lat,lon,Math.floor(Date.now()/1000),7,10);
+    if(!table.passes.length)throw new Error('No passes above 10 degrees in the next seven days.');
+    if(ota.img!==original||ota.state==='running'||ota.state==='starting')throw new Error('Firmware changed while calculating; prepare again.');
+    ota.img=patchLinkSatImage(original,table.bytes);ota.crc=crc32(ota.img);ota.armed=0;
+    set('linkSatStatus',table.passes.length+' passes prepared. Use Start update below to send over Bluetooth.');updUI('Satellite passes prepared; ready to update.');
+  }catch(e){set('linkSatStatus',e.message);}
+};
+
 </script>
 </body>
 </html>

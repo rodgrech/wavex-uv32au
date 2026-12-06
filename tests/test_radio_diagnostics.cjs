@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const s=fs.readFileSync('link.html','utf8'),nodes=new Map(),pend=[],sent=[],logs=[];
+const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'0',textContent:'',dataset:{}});return nodes.get(id);};
+const ctx=vm.createContext({Number,ota:{state:'idle'},heardHello:1,talking:false,log:(...x)=>logs.push(x),document:{activeElement:null},$,pend,cmd:(...x)=>{sent.push(x);return true;},settingFeedback:(id,text,state)=>{$(id).textContent=text;$(id).dataset.state=state;},set:(id,text)=>$(id).textContent=text});
+vm.runInContext(s.slice(s.indexOf('function radioDiagnostics('),s.indexOf('function applyMicGain(')),ctx);
+$('radioDiagRead').onclick();assert.equal(sent.at(-1)[0],'D');
+pend.push({kind:'D'});vm.runInContext("radioDiagnostics('d;4819;007A;BFF1;0000;B289;1;0;0;0')",ctx);
+assert.equal(pend.length,0);assert.match($('radioDiagStatus').textContent,/4819 \/ FD6818-family/);assert.match($('radioDiagStatus').textContent,/Mode 30: BFF1/);assert.equal($('radioDiagStatus').dataset.state,'ok');
+vm.runInContext("radioDiagnostics('d;4829;0318;BFF1;303E;B28F;0;2;2;1')",ctx);
+assert.match($('radioDiagStatus').textContent,/4829 \/ legacy/);assert.match($('radioDiagStatus').textContent,/Recoveries: 2/);assert.equal($('rxAudio').value,'2');
+const previous=$('radioDiagStatus').textContent;vm.runInContext("radioDiagnostics('d;bad')",ctx);assert.equal($('radioDiagStatus').textContent,previous);
+vm.runInContext("radioDiagnostics('d;1234;0318;BFF1;303E;B289;0;0;0;0')",ctx);assert.equal($('radioDiagStatus').dataset.state,'bad');assert.match($('radioDiagStatus').textContent,/unrecognized/);
+$('rxAudio').value='1';$('rxAudioApply').onclick();assert.equal(sent.at(-1)[0],'L1');
+vm.runInContext(s.slice(s.indexOf('function handle('),s.indexOf('function ack(')),ctx);
+vm.runInContext("handle('d;4829;0318;BFF1;303E;B289;0;0;0;0')",ctx);assert.match(logs.at(-1)[0],/d;4829/);assert.match($('radioDiagStatus').textContent,/0x4829/);
+console.log('Radio diagnostics: both IDs, full register words, unknown/malformed responses, recovery count and RX audio command pass.');

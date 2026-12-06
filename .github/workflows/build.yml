@@ -1,4 +1,4 @@
-name: Build
+name: Build AU
 
 on:
   push:
@@ -8,16 +8,68 @@ on:
 jobs:
   firmware:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service_tx: [0, 1]
+        pocsag_rx: [0, 1]
     steps:
       - uses: actions/checkout@v4
       - name: Install clang and lld
-        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
-      - name: Build
-        run: sh src/build.sh
-      - name: Check it matches the release binary
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm gcc
+      - name: Generate public example channels
+        run: cd src && python3 gen_chans.py
+      - name: Test transmit policy
         run: |
-          if cmp src/wavex-uv32.bin firmware/wavex-uv32-*.bin; then echo "identical to the release binary"; else echo "::warning::differs from firmware/ (expected if src/ changed)"; fi
+          gcc -Wall -Wextra -Werror -DAU_SERVICE_TX=${{ matrix.service_tx }} tests/test_au_policy.c -o /tmp/au-policy
+          /tmp/au-policy
+      - name: Build
+        env:
+          AU_SERVICE_TX: ${{ matrix.service_tx }}
+          AU_POCSAG_RX: ${{ matrix.pocsag_rx }}
+        run: sh src/build.sh
+      - name: Test POCSAG decoder
+        run: |
+          gcc -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_pocsag_rx.c -o /tmp/poc-test
+          /tmp/poc-test
+          gcc -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_pager_history.c -o /tmp/poc-history
+          /tmp/poc-history
+          gcc -DAU_EXTENDED_TX=0 -DAU_SERVICE_TX=1 -Wall -Wextra -Werror tests/test_extended_tx.c -o /tmp/ext-off
+          /tmp/ext-off
+          gcc -DAU_EXTENDED_TX=1 -DAU_SERVICE_TX=1 -Wall -Wextra -Werror tests/test_extended_tx.c -o /tmp/ext-on
+          /tmp/ext-on
+          python3 tests/test_fm_meter.py
+          node tests/test_fm_meter.cjs
+          python3 tests/test_fm_port.py
+          python3 tests/test_radio_port.py
+          python3 tests/test_pager_reconfigure.py
+          gcc -Wall -Wextra -Werror tests/test_tx_audio.c -o /tmp/tx-audio
+          /tmp/tx-audio
+          node tests/test_update_versions.cjs
+          node tests/test_settings_feedback.cjs
+          node tests/test_radio_diagnostics.cjs
+          node tests/test_satellite_location.cjs
+          node tests/test_pager_config_ui.cjs
+          python3 tests/test_status_clock.py
+          gcc -Wall -Wextra -Werror tests/test_bt_identity.c -o /tmp/bt-identity
+          /tmp/bt-identity
+          python3 tests/test_zones.py
+          python3 tests/test_alias_table.py
+          python3 tests/test_pager_alert.py
+          python3 tests/test_pager_stream.py
+          python3 tests/test_pager_setup.py
+          python3 tests/test_pager_bluetooth.py
+          gcc -Wall -Wextra -Werror -fsanitize=address,undefined tests/test_bt_name.c -o /tmp/bt-name-test
+          /tmp/bt-name-test
+          python3 tests/test_bt_name_driver.py
+          python3 tests/test_bt_name_editor.py
+      - name: Check importer and built channel table
+        run: |
+          node tests/test_importer.cjs src/wavex-uv32.bin
+          node tests/test_pager_messages.cjs
+          node tests/test_virtual_display.cjs
+          node tests/test_pager_history.cjs
+          node tests/test_link_satellite.cjs src/wavex-uv32.bin
       - uses: actions/upload-artifact@v4
         with:
-          name: wavex-uv32-firmware
+          name: wavex-au-service-tx-${{ matrix.service_tx }}-pocsag-rx-${{ matrix.pocsag_rx }}
           path: src/wavex-uv32.bin

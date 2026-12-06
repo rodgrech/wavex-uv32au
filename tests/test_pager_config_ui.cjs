@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const s=fs.readFileSync('link.html','utf8'),nodes=new Map(),sent=[],pend=[];
+const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,textContent:'',dataset:{}});return nodes.get(id);};
+const ctx=vm.createContext({Number,Math,ota:{radioVer:"6.10.0"},document:{activeElement:null},$,pend,settingFeedback:(id,text,state)=>{$(id).textContent=text;$(id).dataset.state=state;},cmd:(...args)=>{sent.push(args);return true;},set:(id,text)=>$(id).textContent=text});
+vm.runInContext(s.slice(s.indexOf('function pagerConfigConfirmed('),s.indexOf('function radioDiagnostics(')),ctx);
+$('pagerFreq1').value='148.5875';
+$('pagerApply').onclick();assert.equal(sent.at(-1)[0],'Q148587500');assert.equal($('pagerConfigStatus').dataset.state,'pending');
+pend.push({kind:'Q'});vm.runInContext("pagerConfigConfirmed('q;148587500')",ctx);
+assert.equal(pend.length,0);assert.equal($('pagerConfigStatus').dataset.state,'ok');
+$('pagerApply').onclick();assert.equal(sent.at(-1)[0],'Q148587500');
+const n=sent.length;$('pagerFreq1').value='120.5';$('pagerApply').onclick();assert.equal(sent.length,n);assert.equal($('pagerConfigStatus').dataset.state,'bad');
+$('pagerRead').onclick();assert.equal(sent.at(-1)[0],'Q');
+console.log('Pager settings UI: single frequency, no scan, exact protocol, radio readback, query and invalid input pass.');

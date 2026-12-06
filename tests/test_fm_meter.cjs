@@ -1,0 +1,11 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const s=fs.readFileSync('link.html','utf8');
+const ctx=vm.createContext({Date,st:null,target:0,hist:[],peak:20,G:{face:1,drawn:'x'},drawStatus(){},drawSpark(){}});
+vm.runInContext(s.slice(s.indexOf('function status(f)'),s.indexOf('function drawStatus()')),ctx);
+vm.runInContext("status('S;97100000;FM radio;8;0;0;90;;F;0;0;2;0;0;0;1;0'.split(';'))",ctx);
+assert.equal(ctx.target,122);assert.equal(ctx.st.bars,8);assert.equal(ctx.G.face,null);
+vm.runInContext("status('S;476825000;UHF17;9;1;0;90;;C;17;134;2;0;0;0;1;17'.split(';'))",ctx);
+assert.equal(ctx.target,134);assert.equal(ctx.hist.length,1);
+assert(s.includes("fm ? s.bars + '/12'"));assert(s.includes("FM signal (relative)"));
+new vm.Script(s.slice(s.indexOf('<script>')+8,s.lastIndexOf('</script>')));
+console.log('FM web meter: nonzero FM needle, unchanged UHF RSSI, mode reset, relative labels and JavaScript syntax pass');

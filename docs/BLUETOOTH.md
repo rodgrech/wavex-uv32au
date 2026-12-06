@@ -19,7 +19,7 @@ The UV-32's Bluetooth module is a BLE serial bridge. WaveX talks to it on the pr
 |---|---|
 | `?` | `#UV32 fw 6.8 Bluetooth` |
 | `S` | one status line (see below) |
-| `N<name>` | rename the module, `OK` |
+| `N<name>` | report the browser-cached device name to the radio display, `OK`; does not rename the BLE module |
 | `F<hz>` | tune the VFO to that frequency in Hz, `OK` / `ERR` |
 | `T<text>` | send a TEXT message over the air; later `K` (delivered) or `X` (not delivered) |
 | `K<code>` | press a key (codes below), `OK` |
@@ -71,3 +71,24 @@ c;end
 5. After the last page the radio checks the whole image: `D` = done, it restarts into the new firmware; `E` = mismatch, it starts again from page 0.
 
 Page 0 is erased first and written last, so if the update stops half way the loader sees no valid program and waits for the cable. Pages below `0x08001000` (the loader) are never erased.
+
+## Editable advertised name (AU build)
+
+Settings > Bluetooth > Name > OK opens a 15-character keypad editor.
+Use 2-9 for letters (repeat to cycle), 0 for space/0, 1 for -/_/1,
+# or P1 to start another character on the same key, * to delete,
+BACK to cancel and OK to apply. The radio editor uses uppercase letters;
+existing names may also contain lowercase letters and periods.
+
+Turn Bluetooth on, then use Disconnect in the Link page before applying.
+The driver refuses connected operation, discovers a name-query dialect,
+tries bounded name commands, verifies exact readback, restarts the module,
+and verifies again. It restores the cable UART configuration on exit.
+Only a successful second readback displays Name verified after restart.
+No UUIDs, PINs or pairing/security settings are changed.
+
+The module's exact command dialect is not identified on this unit, so a
+physical test is still required. If it reports Module did not answer or
+Rename not verified, the requested name must not be assumed applied.
+The module stores the successful name; the MCU settings-page format is
+unchanged. A computer may retain a cached Bluetooth name until rediscovery.
