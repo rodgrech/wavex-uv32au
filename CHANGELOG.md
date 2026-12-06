@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Optional Australian UHF CB voice policy for programmed NFM memories. Build with `WX_AU_CB=1 sh src/build.sh`. Physical PTT accepts simplex and assigned repeater pairs, with the low power setting and the existing TX timeout.
-- The option excludes emergency, telemetry and unassigned slots and leaves the default WaveX build policy unchanged. The frequency checks and power setting do not establish transmitter compliance.
+- The option excludes telemetry and unassigned slots, permits voice-only emergency channels 5 and 35 and leaves the default WaveX build policy unchanged. The frequency checks and power setting do not establish transmitter compliance.
 
 - Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris to fit flash.
 - Pager setup provides a single frequency, 512/1200/2400 baud, alphanumeric/numeric/tone-only decoding, bit order, polarity and eight editable RIC aliases. The app alerts on incoming pages and keeps six in session memory.

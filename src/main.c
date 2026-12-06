@@ -1036,6 +1036,16 @@ static uint32_t au_cb_tx(uint32_t f)
 #endif
 }
 
+static uint32_t au_cb_emergency_tx(uint32_t f)
+{
+#if WX_AU_CB
+    return au_cb_emergency(f);
+#else
+    (void)f;
+    return 0;
+#endif
+}
+
 static uint32_t tx_level(uint32_t f)
 {
     if (au_cb_tx(f)) return 0;
@@ -1491,7 +1501,7 @@ static void tx_start(void)
         dcs_regs(cur_dcs());
         rf_write(0x51, 0x8333);                    /* transmit: code sent positive (bit 13 clear), as UV-K5 radios send it */
     }
-    else if (tx_tone()) {                       /* sub-tone, as the factory routine 0x08002358 sets it */
+    else if (!au_cb_emergency_tx(f) && tx_tone()) {                       /* sub-tone, as the factory routine 0x08002358 sets it */
         const uint16_t *t = tone_regs[tx_tone() - 1u];
         rf_write(0x51, t[1]);
         rf_write(0x07, t[2]);

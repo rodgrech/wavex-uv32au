@@ -8,6 +8,11 @@ static inline uint32_t au_cb_band(uint32_t f)
     return f >= 47642500u && f <= 47741250u;
 }
 
+static inline uint32_t au_cb_emergency(uint32_t f)
+{
+    return f == 47652500u || f == 47727500u;
+}
+
 static inline uint32_t au_cb_voice_channel(uint32_t f)
 {
     if (!au_cb_band(f))
@@ -20,9 +25,8 @@ static inline uint32_t au_cb_voice_channel(uint32_t f)
             offset -= step;
     if (offset)
         return 0;
-    /* Emergency, telemetry and unassigned channels are outside this option. */
-    return f != 47652500u && f != 47727500u &&
-           f != 47695000u && f != 47697500u &&
+    /* Telemetry and unassigned channels are outside this option. */
+    return f != 47695000u && f != 47697500u &&
            f != 47693750u && f != 47696250u && f != 47698750u;
 }
 
