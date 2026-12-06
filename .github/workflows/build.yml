@@ -21,3 +21,13 @@ jobs:
         with:
           name: wavex-uv32-firmware
           path: src/wavex-uv32.bin
+      - name: Test POCSAG decoder
+        run: cc -Wall -Wextra -Werror tests/test_pocsag_rx.c -o /tmp/test-pocsag && /tmp/test-pocsag
+      - name: Build pager variant
+        env:
+          WX_PAGER: 1
+        run: sh src/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wavex-uv32-pager
+          path: src/wavex-uv32.bin

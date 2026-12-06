@@ -5326,6 +5326,7 @@ static void pm_key(uint32_t k)
         pm_want = 3;
 }
 
+#if !WX_PAGER
 /* ---- Flappy: like the real one. Any key flaps; fly through the gaps. Sky, green pipes with lips, ground.
    Positions in 1/16 pixel; one frame every 9 main-loop passes. */
 #define FL_TOP 30
@@ -5444,6 +5445,8 @@ static void fl_key(uint32_t k)
         fl_v = -95;                                /* flap */
     }
 }
+
+#endif
 
 #if !WX_PAGER
 /* ---- Tetris: 10 x 20 well of 13-pixel cells. P1/P2 or 4/6 move, Up/2/OK turn, Down/8 drop. ------------ */
@@ -8553,9 +8556,9 @@ static const uint8_t order0[] = {
 #if WX_PAGER
     25, /* Pager takes Tetris's place in this build. */
 #endif
-    16, 10,
+    16,
 #if !WX_PAGER
-    14,
+    10, 14,
 #endif
     12, 9, 11, 15, 22, 23, 24
 };
@@ -8700,7 +8703,9 @@ static void apps_launch(uint32_t i)
         menu_draw();
         break;
     case 9: rg_open(); break;
+#if !WX_PAGER
     case 10: fl_open(); break;
+#endif
     case 11: wp_open(); break;
     case 12: sn_open(); break;
     case 13: t_open(); break;
@@ -10161,7 +10166,9 @@ static void on_key(uint32_t k)
         else if (in_menu == SCR_WPT) wp_key(k);
         else if (in_menu == SCR_SNAKE) sn_key(k);
         else if (in_menu == SCR_PAC) pm_key(k);
+#if !WX_PAGER
         else if (in_menu == SCR_FLAP) fl_key(k);
+#endif
 #if !WX_PAGER
         else if (in_menu == SCR_TET) tr_key(k);
 #endif
@@ -10998,8 +11005,10 @@ void main_c(void)
             sn_tick();
         if (in_menu == SCR_PAC)
             pm_tick();
+#if !WX_PAGER
         if (in_menu == SCR_FLAP)
             fl_tick();
+#endif
 #if !WX_PAGER
         if (in_menu == SCR_TET)
             tr_tick();
