@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings → Top knob selects channel or zone stepping on the memory home screen. VFO and FM broadcast still tune with the knob, and the arrow keys still step channels.
+
 - Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris to fit flash.
 - Pager setup provides a single frequency, 512/1200/2400 baud, alphanumeric/numeric/tone-only decoding, bit order, polarity and eight editable RIC aliases. The app alerts on incoming pages and keeps six in session memory.
 - Pager mode uses the receiver exclusively until you exit. Settings, alias edits and history are session data.
