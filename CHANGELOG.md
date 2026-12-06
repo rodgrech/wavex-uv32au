@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Optional Australian UHF CB voice policy for programmed NFM memories. Build with `WX_AU_CB=1 sh src/build.sh`. Physical PTT accepts simplex and assigned repeater pairs, with the low power setting and the existing TX timeout.
+- The option excludes emergency, telemetry and unassigned slots and leaves the default WaveX build policy unchanged. The frequency checks and power setting do not establish transmitter compliance.
+
+
 ## 8.5
 - **My radio: the website talks to the radio.** Plug in the programming cable, leave the radio on its home screen and open [wavexradio.com/radio](https://wavexradio.com/radio): the radio opens the link by itself, no menu needed. It also works over Bluetooth (Chrome or Edge on Android, Windows, a Mac or a Chromebook). The page shows what is on the radio, reads the channel list back into the editor, downloads the Heard log as a spreadsheet file and saves a backup of the memory chip. What is sent this way stays on the radio through firmware updates.
 - **Studio** ([wavexradio.com/studio](https://wavexradio.com/studio)): your own start-up picture, all 18 colours of the screen (with ready-made themes), your own start-up tune, roger beep and message chime, your call sign and a second line on the start-up screen, what the two side buttons do (pressed and held), and a reminder to say your call sign every 10 or 15 minutes. A look can be shared as a link. On the radio it is Settings → Colour → Studio. What you send stays on the radio through firmware updates; to go back to the normal WaveX look, open [wavexradio.com/radio](https://wavexradio.com/radio) and use **Remove → Studio**.

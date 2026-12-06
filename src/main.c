@@ -7,6 +7,12 @@
  * (start-up) and 0x0800DA6C (tune) and is not yet confirmed on the radio.
  */
 #include <stdint.h>
+#ifndef WX_AU_CB
+#define WX_AU_CB 0
+#endif
+#if WX_AU_CB
+#include "au_cb.h"
+#endif
 
 #define R32(a) (*(volatile uint32_t *)(a))
 #define R16(a) (*(volatile uint16_t *)(a))
@@ -1006,8 +1012,19 @@ static uint32_t mic_gain(void)
 /* The power level really used: the setting, except on GMRS channels 1-7 (462.5625 to 462.7125, the ones
    between the 25 kHz channels), which the GMRS rules limit to 5 W of radiated power: those stay on low.
    A nearly empty battery stays on low too. */
+static uint32_t au_cb_tx(uint32_t f)
+{
+#if WX_AU_CB
+    return au_cb_band(f);
+#else
+    (void)f;
+    return 0;
+#endif
+}
+
 static uint32_t tx_level(uint32_t f)
 {
+    if (au_cb_tx(f)) return 0;
     uint32_t r = 0;
     if (f >= 46255000u && f <= 46272500u)
         udiv(f - 46255000u, 2500, &r);
@@ -1064,12 +1081,28 @@ static uint32_t tx_ok(void)
 {
     if (tx_off || RX_LOCK || mode == M_FM || (mode == M_CH && (CH(ch).flags & CH_NOTX)))
         return 0;
-    return tx_band_ok(tx_freq());
+    uint32_t f = tx_freq();
+    return !au_cb_tx(f) && tx_band_ok(f);
 }
 
 static uint32_t is_am(void)
 {
     return RXM == 3u || (RXM == 0u && ((freq >= 10800000u && freq < 13700000u) || (freq >= 22500000u && freq < 40000000u)));   /* Auto: AM in the air band and the military air band */
+}
+
+/* Keep the AU exception on the physical voice PTT path. Other callers
+   (text, DTMF, APRS, satellite and VOX) use the ordinary TX gate. */
+static uint32_t voice_tx_ok(void)
+{
+#if WX_AU_CB
+    uint32_t tx = tx_freq();
+    if (au_cb_band(freq) || au_cb_band(tx)) {
+        return !tx_off && !RX_LOCK && !in_menu && mode == M_CH &&
+               !(CH(ch).flags & CH_NOTX) && RXM == 2u && !rev && !st_txf &&
+               au_cb_voice_pair(freq, tx);
+    }
+#endif
+    return tx_ok();
 }
 
 /* The CTCSS tone in use: the channel's own in channel mode, the chosen one in VFO. 0 = none.
@@ -1423,7 +1456,7 @@ static void tx_start(void)
     rf_write(0x51, 0x0000);
     if (tx_plain_)
         ;
-    else if (cur_dcs()) {                         /* DCS: the standard 23-bit code word (channel or VFO) */
+    else if (cur_dcs() && !au_cb_tx(f)) {                         /* DCS: the standard 23-bit code word (channel or VFO) */
         dcs_regs(cur_dcs());
         rf_write(0x51, 0x8333);                    /* transmit: code sent positive (bit 13 clear), as UV-K5 radios send it */
     }
@@ -1444,7 +1477,7 @@ static void tx_start(void)
     R32(GPIOC + BSRR) = (f < 30000000u ? TX_B : TX_A) | TXLED;      /* factory: PC2 for VHF, PC1 for UHF */
     txing = 1;
     tx_scans = 0;
-    if (burst) {                                   /* 1750 Hz for half a second, from tone generator 1 */
+    if (burst && !au_cb_tx(f)) {                                   /* 1750 Hz for half a second, from tone generator 1 */
         rf_write(0x30, 0xC3FA);
         rf_write(0x70, 0xC200);
         rf_write(0x71, 18068);
@@ -1586,7 +1619,7 @@ static void roger_out(void)
 
 static void tail_out(void)                         /* 8.0: 200 ms of tail before the carrier drops, so squelches shut clean */
 {
-    if (!tail_on || !txing || tx_plain_)
+    if (!tail_on || !txing || tx_plain_ || au_cb_tx(tx_freq()))
         return;
     if (cur_dcs())
         rf_write(0x52, 0x828Fu);                    /* DCS: the 134.4 Hz turn-off tone */
@@ -10751,7 +10784,7 @@ void main_c(void)
                     note("Busy");
                     wx_ptt = 1;
                 }
-                if (p && !wx_ptt && (in_menu != SCR_SAT || st_txf) && tx_ok()) {     /* the satellite screen: only on a pass with an uplink */
+                if (p && !wx_ptt && (in_menu != SCR_SAT || st_txf) && voice_tx_ok()) {     /* the satellite screen: only on a pass with an uplink */
                     tx_spent = 0;
                     id_due = 0;                    /* 8.5: the ID reminder (Studio sets the minutes) */
                     if (!id_last || up_s - id_last >= stu_id * 120u)
@@ -10766,7 +10799,7 @@ void main_c(void)
                     wx_ptt = 0;
                     if (txing) {
                         if (roger)
-                            roger_out();
+                            if (!au_cb_tx(tx_freq())) roger_out();
                         tail_out();
                         tx_stop();
                     }
