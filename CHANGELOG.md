@@ -5,6 +5,15 @@
 - Optional Australian UHF CB voice policy for programmed NFM memories. Build with `WX_AU_CB=1 sh src/build.sh`. Physical PTT accepts simplex and assigned repeater pairs, with the low power setting and the existing TX timeout.
 - The option excludes emergency, telemetry and unassigned slots and leaves the default WaveX build policy unchanged. The frequency checks and power setting do not establish transmitter compliance.
 
+- Add an opt-in, receive-only POCSAG app. Build with `WX_PAGER=1 sh src/build.sh`. The pager build omits Tetris to fit flash.
+- Pager setup provides a single frequency, 512/1200/2400 baud, alphanumeric/numeric/tone-only decoding, bit order, polarity and eight editable RIC aliases. The app alerts on incoming pages and keeps six in session memory.
+- Pager mode uses the receiver exclusively until you exit. Settings, alias edits and history are session data.
+- With 8.5a the pager build does not fit yet (about 570 bytes over); it needs room freed before it can be built.
+
+## 8.5a
+- **Clearer sound: Settings → Sound.** **Clear** (the default) sets the radio chip's audio the way Baofeng's own firmware sets this chip: crisper receive, cleaner transmit audio, and the five **Mic** levels follow the factory's steps (level 3 is the factory level). **Classic** is the sound of 8.5. For radios whose chip reads 4829 (TOOLS → Registers, line 00); radios with the 4819 chip keep Classic for now.
+- **Wide and narrow FM, transmit and receive, as the stock radio.** Settings → Receive is now **Settings → Modulation**: Auto, Wide FM, Narrow FM, AM, USB. **Narrow FM** now also transmits narrow (12.5 kHz filter and half the deviation), not only receives narrow. Channels marked NFM in a CHIRP list or the channel editor do the same.
+- Channel editor ([wavexradio.com/channels](https://wavexradio.com/channels)): a **+ Built-in channels** button adds the 32 channels built into the firmware (NOAA, calling channels, GMRS, MURS, Marine 16, air guard) to your list before you send it.
 
 ## 8.5
 - **My radio: the website talks to the radio.** Plug in the programming cable, leave the radio on its home screen and open [wavexradio.com/radio](https://wavexradio.com/radio): the radio opens the link by itself, no menu needed. It also works over Bluetooth (Chrome or Edge on Android, Windows, a Mac or a Chromebook). The page shows what is on the radio, reads the channel list back into the editor, downloads the Heard log as a spreadsheet file and saves a backup of the memory chip. What is sent this way stays on the radio through firmware updates.
